@@ -116,10 +116,21 @@ def test_management_sees_everything(app_ctx):
 
 def test_pending_role_sees_nothing(app_ctx):
     mary, ted, am1, am2, opp_ai, opp_security = _seed(db)
-    # Simulates a brand-new login before an admin has assigned a role —
-    # covered by the `role=None`-safe branch in scoped_opportunities.
+    # Simulates a brand-new login before an admin has assigned a role on
+    # /admin/users — this is the actual default `auth.py` gives a new login.
     nobody = User(entra_object_id="x4", email="new@crag.co.ke", display_name="New",
-                  role=UserRole.SOLUTION_SPECIALIST, specialist_id=None)
+                  role=UserRole.PENDING)
     db.session.add(nobody)
     db.session.commit()
     assert scoped_opportunities(nobody).all() == []
+
+
+def test_specialist_with_no_specialist_link_sees_nothing(app_ctx):
+    # Defensive case: role says specialist but the admin hasn't linked a
+    # Specialist row yet — must not crash, must not leak everything.
+    mary, ted, am1, am2, opp_ai, opp_security = _seed(db)
+    half_set = User(entra_object_id="x5", email="half@crag.co.ke", display_name="Half",
+                     role=UserRole.SOLUTION_SPECIALIST, specialist_id=None)
+    db.session.add(half_set)
+    db.session.commit()
+    assert scoped_opportunities(half_set).all() == []

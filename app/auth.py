@@ -67,7 +67,10 @@ def callback():
             entra_object_id=object_id,
             email=email,
             display_name=display_name,
-            role=UserRole.MANAGEMENT if is_management else UserRole.SOLUTION_SPECIALIST,
+            # Management-group membership is the one thing we trust Entra's
+            # group claim for; everyone else starts PENDING and sees nothing
+            # until an admin assigns them to a specialist/AM on /admin/users.
+            role=UserRole.MANAGEMENT if is_management else UserRole.PENDING,
         )
         db.session.add(user)
         db.session.commit()

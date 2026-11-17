@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+{% block title %}Admin · Users{% endblock %}
+{% block content %}
+<h1>User access</h1>
+<p style="color:var(--ink-soft); font-size:0.85rem; max-width:640px; margin-top:-0.5rem">
+  Every new Entra ID login lands here as <strong>Pending</strong> and sees nothing until assigned.
+  Role is never inferred from a security group — assign it by hand so a mis-tagged Entra group can
+  never grant the wrong visibility.
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>Name</th><th>Email</th><th>Role</th><th>Specialist link</th><th>Account Manager link</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for user in users %}
+    <tr>
+      <td>{{ user.display_name }}</td>
+      <td style="color:var(--ink-soft); font-size:0.8rem">{{ user.email }}</td>
+      <td>
+        <select name="role" form="assign-{{ user.id }}">
+          {% for role in roles %}
+          <option value="{{ role.value }}" {{ 'selected' if user.role == role }}>{{ role.value.replace('_', ' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </td>
+      <td>
+        <select name="specialist_id" form="assign-{{ user.id }}">
+          <option value="">—</option>
+          {% for s in specialists %}
+          <option value="{{ s.id }}" {{ 'selected' if user.specialist_id == s.id }}>{{ s.full_name }}</option>
+          {% endfor %}
+        </select>
+      </td>
+      <td>
+        <select name="account_manager_id" form="assign-{{ user.id }}">
+          <option value="">—</option>
+          {% for am in account_managers %}
+          <option value="{{ am.id }}" {{ 'selected' if user.account_manager_id == am.id }}>{{ am.canonical_name }}</option>
+          {% endfor %}
+        </select>
+      </td>
+      <td>
+        <form id="assign-{{ user.id }}" method="post" action="{{ url_for('admin.assign', user_id=user.id) }}"></form>
+        <button type="submit" form="assign-{{ user.id }}" class="btn btn-secondary">Save</button>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="empty">No users have signed in yet</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

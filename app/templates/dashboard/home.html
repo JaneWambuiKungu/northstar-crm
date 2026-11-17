@@ -1,33 +1,22 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Northstar CRM</title>
-  <style>
-    body { font-family: -apple-system, Segoe UI, sans-serif; margin: 2rem; color: #1a1a1a; }
-    h1 { font-size: 1.4rem; }
-    .cards { display: flex; gap: 1rem; margin: 1rem 0 2rem; }
-    .card { border: 1px solid #ddd; border-radius: 8px; padding: 1rem 1.25rem; min-width: 140px; }
-    .card .num { font-size: 1.6rem; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-    th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee; font-size: 0.9rem; }
-    th { color: #666; font-weight: 600; }
-  </style>
-</head>
-<body>
-  <h1>Northstar CRM — {{ role.replace('_', ' ')|title }} view</h1>
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>{{ role.replace('_', ' ')|title }} view</h1>
 
-  <div class="cards">
-    <div class="card"><div class="num">{{ opportunities|length }}</div>Opportunities (your scope)</div>
-    <div class="card"><div class="num">${{ '{:,.0f}'.format(total_revenue) }}</div>Revenue (your scope)</div>
-    {% for stage, count in by_stage.items() %}
-    <div class="card"><div class="num">{{ count }}</div>{{ stage }}</div>
-    {% endfor %}
-  </div>
+<div class="cards">
+  <div class="card"><div class="num">{{ opportunities|length }}</div><div class="label">Opportunities (your scope)</div></div>
+  <div class="card"><div class="num">KES {{ '{:,.0f}'.format(total_revenue) }}</div><div class="label">Revenue (your scope)</div></div>
+  {% for stage, count in by_stage.items() %}
+  <div class="card"><div class="num">{{ count }}</div><div class="label">{{ stage }}</div></div>
+  {% endfor %}
+</div>
 
-  <h2>Recent activity — who did what, exactly when</h2>
-  <table>
+<h2>Recent activity — who did what, exactly when</h2>
+<table>
+  <thead>
     <tr><th>Completed at (UTC)</th><th>Account</th><th>Activity</th><th>Stage</th><th>By</th></tr>
+  </thead>
+  <tbody>
     {% for entry in recent_activity %}
     <tr>
       <td>{{ entry.completed_at.strftime('%Y-%m-%d %H:%M') }}</td>
@@ -36,7 +25,9 @@
       <td>{{ entry.deal_stage_at_time.value }}</td>
       <td>{{ entry.completed_by.display_name }}</td>
     </tr>
+    {% else %}
+    <tr><td colspan="5" class="empty">No activity logged yet</td></tr>
     {% endfor %}
-  </table>
-</body>
-</html>
+  </tbody>
+</table>
+{% endblock %}

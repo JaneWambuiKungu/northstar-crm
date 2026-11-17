@@ -1,0 +1,96 @@
+{% extends "layout.html" %}
+{% block title %}{{ opportunity.account.name }}{% endblock %}
+{% block content %}
+{% set badge = {'Pipeline': 'badge-pipeline', 'Focused': 'badge-focused', 'Closed-Won': 'badge-won', 'Closed': 'badge-closed', 'Closed Lost': 'badge-lost'} %}
+<div class="record-header">
+  <div>
+    <div class="title">{{ opportunity.account.name }}</div>
+    <div class="sub">{{ opportunity.solution_area.name }} · {{ opportunity.account_manager.canonical_name }}
+      <span class="badge {{ badge.get(opportunity.deal_stage.value, 'badge-pipeline') }}">{{ opportunity.deal_stage.value }}</span>
+    </div>
+  </div>
+  <button class="btn" onclick="document.getElementById('logModal').classList.add('open')">Log Activity</button>
+</div>
+
+<div class="record-body">
+  <div class="record-fields">
+    <h2>Opportunity details</h2>
+    <dl class="field-grid">
+      <dt>Target Stream</dt><dd>{{ opportunity.target_stream.name if opportunity.target_stream else '—' }}</dd>
+      <dt>Quarter</dt><dd>{{ opportunity.quarter or '—' }}</dd>
+      <dt>Quantity</dt><dd>{{ opportunity.quantity_raw or '—' }}</dd>
+      <dt>Revenue (KES)</dt><dd>{{ '{:,.0f}'.format(opportunity.revenue) if opportunity.revenue else '—' }}</dd>
+      <dt>Profit (KES)</dt><dd>{{ '{:,.0f}'.format(opportunity.profit) if opportunity.profit else '—' }}</dd>
+      <dt>Expected Close</dt><dd>{{ opportunity.expected_close.strftime('%d %b %Y') if opportunity.expected_close else '—' }}</dd>
+      <dt>Current Activity</dt><dd>{{ opportunity.current_activity.value if opportunity.current_activity else '—' }}</dd>
+      <dt>Last Updated</dt><dd>{{ opportunity.updated_at.strftime('%d %b %Y %H:%M') }} UTC</dd>
+    </dl>
+    {% if opportunity.description %}
+    <h2 style="margin-top:1rem">Description</h2>
+    <p style="font-size:0.88rem; color:var(--ink-soft)">{{ opportunity.description }}</p>
+    {% endif %}
+    {% if opportunity.use_cases %}
+    <h2 style="margin-top:1rem">Use cases</h2>
+    <p style="font-size:0.88rem; color:var(--ink-soft)">{{ opportunity.use_cases }}</p>
+    {% endif %}
+  </div>
+
+  <div class="timeline-panel">
+    <h2>Activity timeline</h2>
+    <ul class="timeline">
+      {% for entry in timeline %}
+      <li>
+        <div class="ttype">{{ entry.activity_type.value }}</div>
+        <div class="tmeta">{{ entry.completed_at.strftime('%d %b %Y %H:%M') }} UTC · stage: {{ entry.deal_stage_at_time.value }}</div>
+        {% if entry.notes %}<div class="tnotes">{{ entry.notes }}</div>{% endif %}
+      </li>
+      {% else %}
+      <li class="empty" style="border-left:none; padding-left:0">No activity logged yet</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="logModal">
+  <div class="modal">
+    <h2>Log activity</h2>
+    <form id="logForm" data-opp-id="{{ opportunity.id }}">
+      <label>Activity type</label>
+      <select name="activity_type" required>
+        {% for atype in activity_types %}
+        <option value="{{ atype.name }}">{{ atype.value }}</option>
+        {% endfor %}
+      </select>
+      <label>Notes</label>
+      <textarea name="notes" rows="3" placeholder="Optional notes"></textarea>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('logModal').classList.remove('open')">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('logForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const form = e.target;
+  const oppId = form.dataset.oppId;
+  const body = {
+    activity_type: form.activity_type.value,
+    notes: form.notes.value
+  };
+  const res = await fetch(`/api/opportunities/${oppId}/activity`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (res.ok) {
+    window.location.reload();
+  } else {
+    alert('Could not log activity. Please try again.');
+  }
+});
+</script>
+{% endblock %}

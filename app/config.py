@@ -5,6 +5,12 @@ Nothing secret is hardcoded. Azure App Service injects these as App Settings;
 locally they come from a .env file (see .env.example) loaded via python-dotenv.
 """
 import os
+from dotenv import load_dotenv
+
+# Load a local .env file into the process environment. In Azure App Service
+# these same names are injected directly as App Settings, so this is a no-op
+# there (no .env file is deployed) and only matters for local/dev runs.
+load_dotenv()
 
 
 class Config:

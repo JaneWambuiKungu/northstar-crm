@@ -82,6 +82,40 @@ def log_activity(opp_id):
     return jsonify(_serialize(opp, include_log=True)), 201
 
 
+@opportunities_bp.route("/<int:opp_id>/stage", methods=["POST"])
+@login_required
+def move_stage(opp_id):
+    """Kanban drag-and-drop support (Salesforce/Pipedrive-style): just
+    moving a card to a new stage column, with no specific activity
+    performed. Still writes an audited ActivityLog row — nothing moves a
+    stage silently in this app, even from the board view.
+
+    Body: {"new_deal_stage": "Focused"}
+    """
+    opp = Opportunity.query.get_or_404(opp_id)
+    require_can_view(current_user, opp)
+
+    payload = request.get_json(force=True) or {}
+    try:
+        new_stage = DealStage(payload["new_deal_stage"])
+    except (KeyError, ValueError):
+        abort(400, description="new_deal_stage is required and must be a known deal stage")
+
+    now = datetime.now(timezone.utc)
+    db.session.add(ActivityLog(
+        opportunity_id=opp.id,
+        activity_type=ActivityType.STAGE_CHANGE,
+        deal_stage_at_time=new_stage,
+        completed_at=now,
+        completed_by_user_id=current_user.id,
+        notes=f"Moved {opp.deal_stage.value} → {new_stage.value} via pipeline board",
+    ))
+    opp.deal_stage = new_stage
+    opp.updated_at = now
+    db.session.commit()
+    return jsonify(_serialize(opp)), 200
+
+
 def _serialize(opp: Opportunity, include_log: bool = False):
     data = {
         "id": opp.id,

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Northstar{% endblock %} · Northstar CRM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="rail">
+      <div class="brand">Northstar CRM</div>
+      <nav>
+        <a href="{{ url_for('dashboard.home') }}" class="{{ 'active' if request.endpoint == 'dashboard.home' }}">Dashboard</a>
+        <a href="{{ url_for('views.pipeline') }}" class="{{ 'active' if request.endpoint == 'views.pipeline' }}">Pipeline</a>
+        <a href="{{ url_for('views.opportunities_list') }}" class="{{ 'active' if request.endpoint == 'views.opportunity_detail' or request.endpoint == 'views.opportunities_list' }}">Opportunities</a>
+        {% if current_user.is_authenticated and current_user.role.value == 'management' %}
+        <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.endpoint == 'admin.users' }}">Admin · Users</a>
+        {% endif %}
+      </nav>
+      {% if current_user.is_authenticated %}
+      <div class="role-tag">{{ current_user.role.value.replace('_', ' ')|title }}</div>
+      {% endif %}
+    </aside>
+    <div class="main">
+      <div class="topbar">
+        <input class="search" type="text" placeholder="Search accounts, opportunities..." disabled title="Search coming soon">
+        <div class="user">{% if current_user.is_authenticated %}{{ current_user.display_name }}{% else %}Not signed in{% endif %}</div>
+      </div>
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

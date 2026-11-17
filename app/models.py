@@ -12,6 +12,7 @@ import enum
 from datetime import datetime, timezone
 
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
 from sqlalchemy import UniqueConstraint
 
 db = SQLAlchemy()
@@ -70,9 +71,15 @@ class ActivityType(str, enum.Enum):
     DEAL_REGISTRATION = "DEAL REGISTRATION"
     CUSTOMER_SUCCESS_REFS = "CUSTOMER SUCCESS/REF'S"
     T_36 = "T-36"
+    # Not in the original workbook — added for the Kanban board's drag-to-move
+    # interaction (Salesforce/Pipedrive-style): moving a card between stage
+    # columns without logging a specific activity still needs an audited row,
+    # it just isn't one of the 11 real activity types above.
+    STAGE_CHANGE = "STAGE CHANGE"
 
 
 class UserRole(str, enum.Enum):
+    PENDING = "pending"  # first login, before an admin assigns a real role — sees nothing
     SOLUTION_SPECIALIST = "solution_specialist"
     ACCOUNT_MANAGER = "account_manager"
     MANAGEMENT = "management"  # Bob + leadership: sees everything, both axes
@@ -82,9 +89,16 @@ class UserRole(str, enum.Enum):
 # People
 # ---------------------------------------------------------------------------
 
-class User(db.Model):
+class User(UserMixin, db.Model):
     """Every login. Entra ID is the identity provider — object_id is the
-    Entra ID 'oid' claim, the only thing we trust to identify a person."""
+    Entra ID 'oid' claim, the only thing we trust to identify a person.
+
+    UserMixin supplies is_authenticated/is_active/is_anonymous/get_id() for
+    Flask-Login's @login_required and current_user — without it, every
+    @login_required route 500s the instant a real session hits it, since
+    Flask-Login calls current_user.is_authenticated on every request. That
+    gap was invisible until now because the RBAC tests call scoped_opportunities()
+    directly with plain User objects, never through a real Flask-Login session."""
     __tablename__ = "app_user"
     id = db.Column(db.Integer, primary_key=True)
     entra_object_id = db.Column(db.String(64), unique=True, nullable=False)
