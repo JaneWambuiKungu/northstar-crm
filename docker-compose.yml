@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: northstar
+      POSTGRES_PASSWORD: northstar
+      POSTGRES_DB: northstar
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U northstar"]
+      interval: 5s
+      retries: 5
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://northstar:northstar@db:5432/northstar
+      SECRET_KEY: dev-only-change-me
+      FLASK_ENV: development
+      # Fill these in from the Entra ID app registration to test SSO locally:
+      AAD_CLIENT_ID: ""
+      AAD_CLIENT_SECRET: ""
+      AAD_TENANT_ID: ""
+      MANAGEMENT_GROUP_IDS: ""
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

@@ -1,0 +1,217 @@
+"""
+Normalized schema for the Northstar CRM.
+
+Derived from inspecting SS_Northstar_Reporting_template_-_Quantity_2.xlsx:
+7 specialist tabs with an inconsistent column union, no activity timestamps,
+and account-manager names typed inconsistently across tabs. This schema
+fixes all three: one shared vocabulary, a real audit-trail table, and a
+single AccountManager row per real person (see migrations/seed_from_excel.py
+for the exact name-dedup mapping applied on import).
+"""
+import enum
+from datetime import datetime, timezone
+
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import UniqueConstraint
+
+db = SQLAlchemy()
+
+
+def utcnow():
+    """Timezone-aware replacement for the deprecated datetime.utcnow()."""
+    return datetime.now(timezone.utc)
+
+
+# ---------------------------------------------------------------------------
+# Reference / lookup tables
+# ---------------------------------------------------------------------------
+
+class SolutionArea(db.Model):
+    """Datacentre, AWS, AI, FastTrack, Infra, Azure, Messaging & Applications,
+    Security — the 8 areas found in the workbook. This is the first axis of
+    the access model: a specialist (and their rows) belong to exactly one
+    area unless explicitly granted more (see SpecialistSolutionArea)."""
+    __tablename__ = "solution_area"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(64), unique=True, nullable=False)
+
+
+class TargetStream(db.Model):
+    """WP / WS / NS / C — the same codes the SSAM Tracker and SSAM Dashboard
+    use as column headers, so this table is the shared key tying specialist
+    pipeline rows to account-manager targets."""
+    __tablename__ = "target_stream"
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(8), unique=True, nullable=False)  # WP, WS, NS, C
+    name = db.Column(db.String(64), nullable=False)
+
+
+class DealStage(str, enum.Enum):
+    PIPELINE = "Pipeline"
+    FOCUSED = "Focused"
+    CLOSED_WON = "Closed-Won"
+    CLOSED = "Closed"
+    CLOSED_LOST = "Closed Lost"
+
+
+class ActivityType(str, enum.Enum):
+    """The 11 activity values found across all 7 tabs. This is the real
+    'stage' vocabulary the user cares about timestamping (TOR, Meeting,
+    Demo, etc.) — Deal Stage above is the deal's commercial status, this is
+    the work done to get there."""
+    SIZING = "SIZING"
+    GAP_ANALYSIS = "GAP ANALYSIS"
+    MEETINGS = "MEETINGS"
+    PRESENTATIONS = "PRESENTATIONS"
+    WORKSHOPS = "WORKSHOPS"
+    TORS = "TOR'S"
+    DEMOS = "DEMOS"
+    POCS = "POCS"
+    DEAL_REGISTRATION = "DEAL REGISTRATION"
+    CUSTOMER_SUCCESS_REFS = "CUSTOMER SUCCESS/REF'S"
+    T_36 = "T-36"
+
+
+class UserRole(str, enum.Enum):
+    SOLUTION_SPECIALIST = "solution_specialist"
+    ACCOUNT_MANAGER = "account_manager"
+    MANAGEMENT = "management"  # Bob + leadership: sees everything, both axes
+
+
+# ---------------------------------------------------------------------------
+# People
+# ---------------------------------------------------------------------------
+
+class User(db.Model):
+    """Every login. Entra ID is the identity provider — object_id is the
+    Entra ID 'oid' claim, the only thing we trust to identify a person."""
+    __tablename__ = "app_user"
+    id = db.Column(db.Integer, primary_key=True)
+    entra_object_id = db.Column(db.String(64), unique=True, nullable=False)
+    email = db.Column(db.String(255), unique=True, nullable=False)
+    display_name = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.Enum(UserRole), nullable=False)
+
+    # Set when role == SOLUTION_SPECIALIST
+    specialist_id = db.Column(db.Integer, db.ForeignKey("specialist.id"), nullable=True)
+    # Set when role == ACCOUNT_MANAGER
+    account_manager_id = db.Column(db.Integer, db.ForeignKey("account_manager.id"), nullable=True)
+
+    specialist = db.relationship("Specialist")
+    account_manager = db.relationship("AccountManager")
+
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
+class Specialist(db.Model):
+    """George, Amwata, Mary, Opiyo, Peter, Kimiti, Ted — one row each,
+    replacing 'one tab per specialist' with 'one row per specialist'."""
+    __tablename__ = "specialist"
+    id = db.Column(db.Integer, primary_key=True)
+    full_name = db.Column(db.String(255), nullable=False)
+
+    areas = db.relationship(
+        "SolutionArea", secondary="specialist_solution_area", backref="specialists"
+    )
+
+
+class SpecialistSolutionArea(db.Model):
+    """Many-to-many: almost every specialist maps to exactly one area, but
+    Mary's tab mixed AI and FastTrack rows — rather than silently picking
+    one, this makes that an explicit, visible grant instead of a bug."""
+    __tablename__ = "specialist_solution_area"
+    specialist_id = db.Column(db.Integer, db.ForeignKey("specialist.id"), primary_key=True)
+    solution_area_id = db.Column(db.Integer, db.ForeignKey("solution_area.id"), primary_key=True)
+
+
+class AccountManager(db.Model):
+    """One row per real AM. The raw workbook has 17 distinct name strings
+    for what look like ~12-13 real people (case differences, word-order
+    swaps like 'Godwin Anode' / 'Anode Godwin'). canonical_name is the
+    cleaned value; raw_aliases keeps what the source files actually said,
+    for traceability back to the Excel export."""
+    __tablename__ = "account_manager"
+    id = db.Column(db.Integer, primary_key=True)
+    canonical_name = db.Column(db.String(255), unique=True, nullable=False)
+    raw_aliases = db.Column(db.JSON, default=list)  # e.g. ["James Warui", "James warui"]
+
+
+class Account(db.Model):
+    __tablename__ = "account"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), unique=True, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# The pipeline itself
+# ---------------------------------------------------------------------------
+
+class Opportunity(db.Model):
+    """One row = one opportunity on one account, owned by one specialist
+    and one AM. This replaces all 7 specialist tabs with one table and one
+    shared schema (the union of columns the tabs actually used, cleaned)."""
+    __tablename__ = "opportunity"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    specialist_id = db.Column(db.Integer, db.ForeignKey("specialist.id"), nullable=False)
+    account_manager_id = db.Column(db.Integer, db.ForeignKey("account_manager.id"), nullable=False)
+    account_id = db.Column(db.Integer, db.ForeignKey("account.id"), nullable=False)
+    solution_area_id = db.Column(db.Integer, db.ForeignKey("solution_area.id"), nullable=False)
+    target_stream_id = db.Column(db.Integer, db.ForeignKey("target_stream.id"), nullable=True)
+
+    deal_stage = db.Column(db.Enum(DealStage), nullable=False, default=DealStage.PIPELINE)
+    current_activity = db.Column(db.Enum(ActivityType), nullable=True)
+
+    description = db.Column(db.Text, nullable=True)
+    use_cases = db.Column(db.Text, nullable=True)
+    products = db.Column(db.String(255), nullable=True)
+    # Source data is inconsistent here — most rows are a plain number (9, 200),
+    # but some specialists type units into the cell ("8 servers"). quantity_raw
+    # keeps exactly what was typed; quantity_numeric is the parsed int when one
+    # could be extracted, NULL otherwise — never silently truncated or guessed.
+    quantity_raw = db.Column(db.String(64), nullable=True)
+    quantity_numeric = db.Column(db.Integer, nullable=True)
+    profit = db.Column(db.Numeric(14, 2), nullable=True)
+    revenue = db.Column(db.Numeric(14, 2), nullable=True)
+    expected_close = db.Column(db.Date, nullable=True)
+    quarter = db.Column(db.String(8), nullable=True)  # validated against an allow-list, see forms.py
+
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    specialist = db.relationship("Specialist", backref="opportunities")
+    account_manager = db.relationship("AccountManager", backref="opportunities")
+    account = db.relationship("Account", backref="opportunities")
+    solution_area = db.relationship("SolutionArea", backref="opportunities")
+    target_stream = db.relationship("TargetStream", backref="opportunities")
+
+
+class ActivityLog(db.Model):
+    """THE feature the Excel workbook never had: a timestamped, audited
+    record of every activity/stage change. One row per event, never
+    overwritten — this table IS the audit trail Bob and management read
+    from, and is what the Excel export's 'Number of Activities' column is
+    now computed from (count of rows here), not a hand-typed number."""
+    __tablename__ = "activity_log"
+
+    id = db.Column(db.Integer, primary_key=True)
+    opportunity_id = db.Column(db.Integer, db.ForeignKey("opportunity.id"), nullable=False)
+
+    activity_type = db.Column(db.Enum(ActivityType), nullable=False)
+    deal_stage_at_time = db.Column(db.Enum(DealStage), nullable=False)
+
+    completed_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    completed_by_user_id = db.Column(db.Integer, db.ForeignKey("app_user.id"), nullable=False)
+    notes = db.Column(db.Text, nullable=True)
+
+    opportunity = db.relationship("Opportunity", backref="activity_log")
+    completed_by = db.relationship("User")
+
+    __table_args__ = (
+        # Guards against double-logging the exact same event twice from a
+        # double-click — not against logging the same activity type again
+        # later (TOR done twice on a re-opened deal is legitimate).
+        UniqueConstraint("opportunity_id", "activity_type", "completed_at", name="uq_activity_event"),
+    )

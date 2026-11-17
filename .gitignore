@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+*.db
+data_quality_report.csv
+.pytest_cache/
+/tmp/
