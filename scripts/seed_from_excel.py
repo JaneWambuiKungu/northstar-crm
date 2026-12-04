@@ -35,6 +35,9 @@ AM_NAME_CANONICAL = {
     "James warui": "James Warui",
     "Godwin Anode": "Godwin Anode",
     "Anode Godwin": "Godwin Anode",
+    # Confirmed by Jane 2026-12-04: same person, canonical name is Lorraine Cheruiyot.
+    "Lorainne Tich": "Lorraine Cheruiyot",
+    "Lorraine Cheruiyot": "Lorraine Cheruiyot",
 }
 
 VALID_QUARTERS = {"Q1", "Q2", "Q3", "Q4"}
