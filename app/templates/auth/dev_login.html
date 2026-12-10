@@ -5,6 +5,7 @@
 <p>This page only exists on your laptop. In Azure, everyone signs in with their CRAG Microsoft account.</p>
 {% if users %}
 <form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label for="user_id">Sign in as</label>
   <select id="user_id" name="user_id">
     {% for u in users %}

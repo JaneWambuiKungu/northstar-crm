@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}Northstar{% endblock %} · Northstar CRM</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
@@ -14,7 +15,7 @@
         <a href="{{ url_for('dashboard.home') }}" class="{{ 'active' if request.endpoint == 'dashboard.home' }}">Dashboard</a>
         <a href="{{ url_for('views.pipeline') }}" class="{{ 'active' if request.endpoint == 'views.pipeline' }}">Pipeline</a>
         <a href="{{ url_for('views.opportunities_list') }}" class="{{ 'active' if request.endpoint == 'views.opportunity_detail' or request.endpoint == 'views.opportunities_list' }}">Opportunities</a>
-        {% if current_user.is_authenticated and current_user.role.value == 'management' %}
+        {% if current_user.is_authenticated and current_user.is_admin %}
         <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.endpoint == 'admin.users' }}">Admin · Users</a>
         {% endif %}
       </nav>

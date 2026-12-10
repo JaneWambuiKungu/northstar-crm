@@ -48,7 +48,10 @@
       try {
         const res = await fetch(`/api/opportunities/${oppId}/stage`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
+          },
           body: JSON.stringify({ new_deal_stage: newStage }),
         });
         if (!res.ok) throw new Error("Move rejected");

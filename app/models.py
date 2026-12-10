@@ -117,6 +117,12 @@ class User(UserMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
+    # Admin is a permission, separate from role: an admin can add people,
+    # assign roles and grant or remove admin. It does NOT widen what deals
+    # they can see; that comes only from their role. Granted in the app
+    # (Admin > Users) or with `flask grant-admin <email>`, never in code.
+    is_admin = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
+
 
 class Specialist(db.Model):
     """George, Amwata, Mary, Opiyo, Peter, Kimiti, Ted — one row each,

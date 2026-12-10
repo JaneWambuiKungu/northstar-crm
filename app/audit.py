@@ -29,7 +29,7 @@ TRACKED = {
     Task: ["title", "details", "status", "priority", "due_date",
            "assigned_to_user_id", "opportunity_id", "account_id"],
     PlannedActivity: ["activity_type", "planned_for", "owner_user_id", "notes", "cancelled_at"],
-    User: ["role", "specialist_id", "account_manager_id", "is_active"],
+    User: ["role", "specialist_id", "account_manager_id", "is_active", "is_admin"],
 }
 
 

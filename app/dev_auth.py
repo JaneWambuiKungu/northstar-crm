@@ -41,18 +41,21 @@ def login():
 @click.command("dev-users")
 def create_dev_users():
     """Create one local test user per role (run after seeding the workbook)."""
-    def upsert(key, name, role, **links):
+    def upsert(key, name, role, is_admin=False, **links):
         oid = f"{DEV_OID_PREFIX}{key}"
         user = User.query.filter_by(entra_object_id=oid).first()
         if user is None:
             user = User(entra_object_id=oid, email=f"{key}@dev.local",
                         display_name=name, role=role)
             db.session.add(user)
+        user.display_name = name
         user.role = role
+        user.is_admin = is_admin
         user.specialist_id = links.get("specialist_id")
         user.account_manager_id = links.get("account_manager_id")
 
-    upsert("management", "Test Management user", UserRole.MANAGEMENT)
+    upsert("management", "Test Management user (admin, like Bob)", UserRole.MANAGEMENT, is_admin=True)
+    upsert("admin-only", "Test admin with no role (like Jane before a role)", UserRole.PENDING, is_admin=True)
     for spec in Specialist.query.order_by(Specialist.full_name).all():
         key = "specialist-" + spec.full_name.lower().replace(" ", "-")
         upsert(key, f"Test specialist: {spec.full_name}",

@@ -14,7 +14,9 @@ Every other part of the app calls `scoped_opportunities(current_user)`
 instead of `Opportunity.query` directly — that is the enforcement point.
 Never filter in the template or in JS; filter in the query.
 """
-from app.models import Opportunity, UserRole
+from flask import abort
+
+from app.models import Opportunity, Task, UserRole
 
 
 def scoped_opportunities(user):
@@ -50,5 +52,44 @@ def require_can_view(user, opportunity):
     Call this in every single-record view/edit route, not just in list
     views — a leaked record id in a URL must not bypass the filter."""
     if not can_view_opportunity(user, opportunity):
-        from flask import abort
         abort(403)
+
+
+# --- Editing -----------------------------------------------------------------
+# Decided with Jane (2026-12-10): specialists AND account managers can create
+# and edit deals, within exactly what they can see. Management can edit
+# everything. A pending (unassigned) or deactivated user can edit nothing.
+
+EDITING_ROLES = {UserRole.MANAGEMENT, UserRole.SOLUTION_SPECIALIST, UserRole.ACCOUNT_MANAGER}
+
+
+def can_edit_opportunity(user, opportunity):
+    return bool(user.is_active) and user.role in EDITING_ROLES and can_view_opportunity(user, opportunity)
+
+
+def require_can_edit(user, opportunity):
+    if not can_view_opportunity(user, opportunity):
+        abort(403)
+    if not can_edit_opportunity(user, opportunity):
+        abort(403)
+
+
+# --- Administration ------------------------------------------------------------
+
+def require_admin(user):
+    """Admin screens: only users with the admin permission, whatever their role."""
+    if not (user.is_authenticated and user.is_active and user.is_admin):
+        abort(403)
+
+
+# --- Tasks ---------------------------------------------------------------------
+
+def scoped_tasks(user):
+    """Management sees every task. Everyone else sees tasks assigned to them
+    or that they created (so an AM can follow up on what they handed out)."""
+    query = Task.query
+    if user.role == UserRole.MANAGEMENT:
+        return query
+    if user.role == UserRole.PENDING:
+        return query.filter(False)
+    return query.filter((Task.assigned_to_user_id == user.id) | (Task.created_by_user_id == user.id))

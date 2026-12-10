@@ -1,54 +1,101 @@
 {% extends "layout.html" %}
 {% block title %}Admin · Users{% endblock %}
 {% block content %}
-<h1>User access</h1>
-<p style="color:var(--ink-soft); font-size:0.85rem; max-width:640px; margin-top:-0.5rem">
-  Every new Entra ID login lands here as <strong>Pending</strong> and sees nothing until assigned.
-  Role is never inferred from a security group — assign it by hand so a mis-tagged Entra group can
-  never grant the wrong visibility.
+<h1>People and access</h1>
+<p class="lede">
+  New people appear here as <strong>Pending</strong> after their first Microsoft sign-in and see nothing
+  until you give them a role. You can also add someone before they sign in.
+  <strong>Admin</strong> lets a person manage this page. It does not change which deals they see:
+  only their role does that.
 </p>
+
+{% with messages = get_flashed_messages() %}
+  {% for m in messages %}<div class="notice">{{ m }}</div>{% endfor %}
+{% endwith %}
+
+<div class="table-scroll">
 <table>
   <thead>
     <tr>
-      <th>Name</th><th>Email</th><th>Role</th><th>Specialist link</th><th>Account Manager link</th><th></th>
+      <th>Name</th><th>Email</th><th>Role</th><th>Specialist</th><th>Account manager</th><th></th><th>Admin</th><th>Status</th>
     </tr>
   </thead>
   <tbody>
     {% for user in users %}
-    <tr>
-      <td>{{ user.display_name }}</td>
-      <td style="color:var(--ink-soft); font-size:0.8rem">{{ user.email }}</td>
+    <tr class="{{ 'inactive' if not user.is_active }}">
+      <td>{{ user.display_name }}{% if user.entra_object_id.startswith(invite_prefix) %} <span class="tag">not signed in yet</span>{% endif %}</td>
+      <td class="muted">{{ user.email }}</td>
       <td>
-        <select name="role" form="assign-{{ user.id }}">
+        <select name="role" form="assign-{{ user.id }}" aria-label="Role for {{ user.display_name }}">
           {% for role in roles %}
           <option value="{{ role.value }}" {{ 'selected' if user.role == role }}>{{ role.value.replace('_', ' ')|title }}</option>
           {% endfor %}
         </select>
       </td>
       <td>
-        <select name="specialist_id" form="assign-{{ user.id }}">
-          <option value="">—</option>
+        <select name="specialist_id" form="assign-{{ user.id }}" aria-label="Specialist link for {{ user.display_name }}">
+          <option value="">None</option>
           {% for s in specialists %}
           <option value="{{ s.id }}" {{ 'selected' if user.specialist_id == s.id }}>{{ s.full_name }}</option>
           {% endfor %}
         </select>
       </td>
       <td>
-        <select name="account_manager_id" form="assign-{{ user.id }}">
-          <option value="">—</option>
+        <select name="account_manager_id" form="assign-{{ user.id }}" aria-label="Account manager link for {{ user.display_name }}">
+          <option value="">None</option>
           {% for am in account_managers %}
           <option value="{{ am.id }}" {{ 'selected' if user.account_manager_id == am.id }}>{{ am.canonical_name }}</option>
           {% endfor %}
         </select>
       </td>
       <td>
-        <form id="assign-{{ user.id }}" method="post" action="{{ url_for('admin.assign', user_id=user.id) }}"></form>
-        <button type="submit" form="assign-{{ user.id }}" class="btn btn-secondary">Save</button>
+        <form id="assign-{{ user.id }}" method="post" action="{{ url_for('admin.assign', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        </form>
+        <button type="submit" form="assign-{{ user.id }}" class="btn btn-secondary">Save role</button>
+      </td>
+      <td>
+        <form method="post" action="{{ url_for('admin.set_admin', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="is_admin" value="{{ 'false' if user.is_admin else 'true' }}">
+          <button type="submit" class="btn btn-secondary">{{ 'Remove admin' if user.is_admin else 'Make admin' }}</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" action="{{ url_for('admin.set_active', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="is_active" value="{{ 'false' if user.is_active else 'true' }}">
+          <button type="submit" class="btn btn-secondary">{{ 'Deactivate' if user.is_active else 'Reactivate' }}</button>
+        </form>
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="6" class="empty">No users have signed in yet</td></tr>
+    <tr><td colspan="8" class="empty">No users yet</td></tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
+
+<h2>Add a person before they sign in</h2>
+<form method="post" action="{{ url_for('admin.add_user') }}" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Name <input name="display_name" required></label>
+  <label>Work email <input name="email" type="email" required></label>
+  <label>Role
+    <select name="role">
+      {% for role in roles %}<option value="{{ role.value }}">{{ role.value.replace('_', ' ')|title }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Specialist
+    <select name="specialist_id"><option value="">None</option>
+      {% for s in specialists %}<option value="{{ s.id }}">{{ s.full_name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Account manager
+    <select name="account_manager_id"><option value="">None</option>
+      {% for am in account_managers %}<option value="{{ am.id }}">{{ am.canonical_name }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="btn">Add person</button>
+</form>
 {% endblock %}

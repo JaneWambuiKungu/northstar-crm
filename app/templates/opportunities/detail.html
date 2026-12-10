@@ -9,7 +9,7 @@
       <span class="badge {{ badge.get(opportunity.deal_stage.value, 'badge-pipeline') }}">{{ opportunity.deal_stage.value }}</span>
     </div>
   </div>
-  <button class="btn" onclick="document.getElementById('logModal').classList.add('open')">Log Activity</button>
+  {% if can_edit %}<button class="btn" onclick="document.getElementById('logModal').classList.add('open')">Log Activity</button>{% endif %}
 </div>
 
 <div class="record-body">
@@ -83,7 +83,10 @@ document.getElementById('logForm').addEventListener('submit', async function (e)
   };
   const res = await fetch(`/api/opportunities/${oppId}/activity`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+    },
     body: JSON.stringify(body)
   });
   if (res.ok) {

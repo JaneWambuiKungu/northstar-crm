@@ -9,8 +9,8 @@ your own Windows laptop. Read them in order: each one builds on the last.
 | 1 | [Foundations: web apps, the terminal, Git, Python](01-foundations.md) | Done |
 | 2 | [Data model: relational databases, SQL, migrations](02-data-model.md) | Done |
 | 3 | [Data migration: ETL, data quality, reconciliation](03-data-migration.md) | Done |
-| 4 | Access control: authentication, authorization, security testing | Next |
-| 5 | First Azure deploy: cloud, DevOps, CI/CD | |
+| 4 | [Access control: authentication, authorization, security testing](04-access-control.md) | Done |
+| 5 | First Azure deploy: cloud, DevOps, CI/CD | Next |
 | 6 | Data entry screens: HTTP, forms, validation, UX | |
 | 7 | Account manager tasks: workflow design, CRM concepts | |
 | 8 | Management view: dashboards, KPIs, query design | |

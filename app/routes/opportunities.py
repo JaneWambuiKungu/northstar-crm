@@ -12,7 +12,7 @@ from flask import Blueprint, jsonify, request, abort
 from flask_login import login_required, current_user
 
 from app.models import db, Opportunity, ActivityLog, ActivityType, DealStage
-from app.rbac import scoped_opportunities, require_can_view
+from app.rbac import scoped_opportunities, require_can_view, require_can_edit
 
 opportunities_bp = Blueprint("opportunities", __name__, url_prefix="/api/opportunities")
 
@@ -45,8 +45,8 @@ def log_activity(opp_id):
     new_deal_stage is optional — logging an activity doesn't always change
     the commercial stage.
     """
-    opp = Opportunity.query.get_or_404(opp_id)
-    require_can_view(current_user, opp)
+    opp = db.get_or_404(Opportunity, opp_id)
+    require_can_edit(current_user, opp)
 
     payload = request.get_json(force=True) or {}
     try:
@@ -92,8 +92,8 @@ def move_stage(opp_id):
 
     Body: {"new_deal_stage": "Focused"}
     """
-    opp = Opportunity.query.get_or_404(opp_id)
-    require_can_view(current_user, opp)
+    opp = db.get_or_404(Opportunity, opp_id)
+    require_can_edit(current_user, opp)
 
     payload = request.get_json(force=True) or {}
     try:
