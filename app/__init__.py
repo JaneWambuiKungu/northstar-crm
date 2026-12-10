@@ -1,4 +1,5 @@
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
@@ -26,6 +27,13 @@ def create_app(config_overrides=None):
         raise RuntimeError(
             "DEV_LOGIN_ENABLED=true is not allowed when FLASK_ENV=production."
         )
+    if app.config["IS_PRODUCTION"]:
+        _check_production_config(app.config)
+        # Azure's front end terminates HTTPS and forwards plain HTTP with
+        # X-Forwarded-* headers. ProxyFix trusts one such hop so that
+        # url_for(..., _external=True) builds https:// links, which the
+        # Entra ID redirect URI must match exactly.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     db.init_app(app)
     from app import audit as _audit  # noqa: F401  registers the automatic change-history hook
@@ -52,6 +60,9 @@ def create_app(config_overrides=None):
     app.register_blueprint(views_bp)
     app.register_blueprint(admin_bp)
 
+    from app.health import health_bp
+    app.register_blueprint(health_bp)
+
     from app.routes.admin import grant_admin_command
     app.cli.add_command(grant_admin_command)
 
@@ -66,3 +77,19 @@ def create_app(config_overrides=None):
         login_manager.login_view = "dev_auth.login"
 
     return app
+
+
+def _check_production_config(config):
+    """Refuse to start in production with settings that would be unsafe.
+    Failing loudly at start is far better than running with a guessable
+    session key or quietly writing to the wrong database."""
+    problems = []
+    if config["SECRET_KEY"] in ("", "dev-only-change-me") or len(config["SECRET_KEY"]) < 32:
+        problems.append("SECRET_KEY must be set to a random value of at least 32 characters")
+    uri = config["SQLALCHEMY_DATABASE_URI"]
+    if not uri.startswith("postgresql") or "localhost" in uri:
+        problems.append("DATABASE_URL must point at the production Postgres server")
+    if not config["SESSION_COOKIE_SECURE"]:
+        problems.append("SESSION_COOKIE_SECURE must be true")
+    if problems:
+        raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))

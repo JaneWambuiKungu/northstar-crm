@@ -15,6 +15,5 @@ COPY . .
 ENV FLASK_ENV=production
 EXPOSE 8000
 
-# Azure App Service's built-in health check hits "/", which requires login —
-# that's fine, a 302 to /auth/login is a healthy response.
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "4", "--timeout", "60", "wsgi:app"]
+# Same start-up as Azure: apply migrations, then run gunicorn.
+CMD ["bash", "startup.sh"]

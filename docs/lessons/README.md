@@ -10,8 +10,8 @@ your own Windows laptop. Read them in order: each one builds on the last.
 | 2 | [Data model: relational databases, SQL, migrations](02-data-model.md) | Done |
 | 3 | [Data migration: ETL, data quality, reconciliation](03-data-migration.md) | Done |
 | 4 | [Access control: authentication, authorization, security testing](04-access-control.md) | Done |
-| 5 | First Azure deploy: cloud, DevOps, CI/CD | Next |
-| 6 | Data entry screens: HTTP, forms, validation, UX | |
+| 5 | [First Azure deploy: cloud, DevOps, CI/CD](05-azure-deploy.md) | Done (live deploy waits on CRAG IT) |
+| 6 | Data entry screens: HTTP, forms, validation, UX | Next |
 | 7 | Account manager tasks: workflow design, CRM concepts | |
 | 8 | Management view: dashboards, KPIs, query design | |
 | 9 | Reporting: data warehousing, Power BI, DAX | |

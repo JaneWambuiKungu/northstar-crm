@@ -127,3 +127,8 @@ def downgrade():
     op.drop_table('account_manager')
     op.drop_table('account')
     # ### end Alembic commands ###
+    # Postgres keeps enum types after their tables are dropped. Remove them,
+    # otherwise upgrading again fails with "type ... already exists".
+    if op.get_bind().dialect.name == "postgresql":
+        for enum_type in ("activitytype", "dealstage", "userrole"):
+            op.execute(f"DROP TYPE IF EXISTS {enum_type}")

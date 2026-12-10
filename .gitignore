@@ -9,3 +9,4 @@ data/
 *.xlsx
 instance/
 reconciliation_report.md
+publish-profile.xml
