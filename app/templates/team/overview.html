@@ -8,7 +8,7 @@
 </div>
 <form method="get" class="filter-bar">
   <label>Period
-    <select name="days" onchange="this.form.submit()">
+    <select name="days" data-autosubmit>
       {% for d, label in periods.items() %}<option value="{{ d }}" {{ 'selected' if d == days }}>Last {{ label }}</option>{% endfor %}
     </select>
   </label>

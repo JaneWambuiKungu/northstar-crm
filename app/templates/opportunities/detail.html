@@ -12,7 +12,7 @@
   </div>
   {% if can_edit %}<div class="form-actions">
     <a class="btn btn-secondary" href="{{ url_for('records.edit_opportunity', opp_id=opportunity.id) }}">Edit</a>
-    <button class="btn" onclick="document.getElementById('logModal').classList.add('open')">Log activity</button>
+    <button class="btn" type="button" data-open="logModal">Log activity</button>
   </div>{% endif %}
 </div>
 {{ flashes() }}
@@ -35,12 +35,12 @@
       {% if opportunity.source_sheet %}<dt>Imported from</dt><dd>{{ opportunity.source_sheet }} tab, row {{ opportunity.source_row }}</dd>{% endif %}
     </dl>
     {% if opportunity.description %}
-    <h2 style="margin-top:1rem">Description</h2>
-    <p style="font-size:0.88rem; color:var(--ink-soft)">{{ opportunity.description }}</p>
+    <h2 class="section-gap">Description</h2>
+    <p class="prose-soft">{{ opportunity.description }}</p>
     {% endif %}
     {% if opportunity.use_cases %}
-    <h2 style="margin-top:1rem">Use cases</h2>
-    <p style="font-size:0.88rem; color:var(--ink-soft)">{{ opportunity.use_cases }}</p>
+    <h2 class="section-gap">Use cases</h2>
+    <p class="prose-soft">{{ opportunity.use_cases }}</p>
     {% endif %}
 
     <div class="side-section">
@@ -113,7 +113,7 @@
         {% if entry.notes %}<div class="tnotes">{{ entry.notes }}</div>{% endif %}
       </li>
       {% else %}
-      <li class="empty" style="border-left:none; padding-left:0">No activity logged yet</li>
+      <li class="empty timeline-empty">No activity logged yet</li>
       {% endfor %}
     </ul>
   </div>
@@ -132,36 +132,10 @@
       <label>Notes</label>
       <textarea name="notes" rows="3" placeholder="Optional notes"></textarea>
       <div class="actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('logModal').classList.remove('open')">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-close="logModal">Cancel</button>
         <button type="submit" class="btn">Save</button>
       </div>
     </form>
   </div>
 </div>
-{% endblock %}
-{% block scripts %}
-<script>
-document.getElementById('logForm').addEventListener('submit', async function (e) {
-  e.preventDefault();
-  const form = e.target;
-  const oppId = form.dataset.oppId;
-  const body = {
-    activity_type: form.activity_type.value,
-    notes: form.notes.value
-  };
-  const res = await fetch(`/api/opportunities/${oppId}/activity`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
-    },
-    body: JSON.stringify(body)
-  });
-  if (res.ok) {
-    window.location.reload();
-  } else {
-    alert('Could not log activity. Please try again.');
-  }
-});
-</script>
 {% endblock %}

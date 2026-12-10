@@ -227,7 +227,7 @@ northstar-crm/
     routes/          one file per area: what happens for each URL
     templates/       the HTML pages
     static/          CSS and JavaScript (the drag-and-drop pipeline board)
-    excel_export.py  rebuilds an Excel file from the database (lesson 9)
+    exports.py       builds Excel files from the database (lesson 9)
   migrations/        database change scripts (lesson 2)
   scripts/           the one-time workbook import (lesson 3)
   tests/             automated proofs that the rules hold

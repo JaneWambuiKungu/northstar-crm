@@ -6,14 +6,14 @@
 <h1>{{ spec.full_name }}</h1>
 <form method="get" class="filter-bar">
   <label>Deals
-    <select name="show" onchange="this.form.submit()">
+    <select name="show" data-autosubmit>
       <option value="open" {{ 'selected' if show == 'open' }}>Open (Pipeline, Focused)</option>
       <option value="all" {{ 'selected' if show == 'all' }}>All</option>
     </select>
   </label>
   {% if areas|length > 1 %}
   <label>Area
-    <select name="area" onchange="this.form.submit()">
+    <select name="area" data-autosubmit>
       <option value="">All</option>
       {% for a in areas %}<option value="{{ a.id }}" {{ 'selected' if area_id == a.id }}>{{ a.name }}</option>{% endfor %}
     </select>

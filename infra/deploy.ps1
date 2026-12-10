@@ -11,6 +11,11 @@
   # after IT sends them (you will be asked for the client secret, it is never shown)
   .\infra\deploy.ps1 -AadTenantId <tenant-id> -AadClientId <client-id> -ManagementGroupIds <group-object-id>
 
+.EXAMPLE
+  # go-live (Lesson 10): alerts to your inbox, and switch off password deploys
+  # once GitHub deploys without one
+  .\infra\deploy.ps1 -AlertEmail you@crag.co.ke -NoBasicPublishing
+
 .NOTES
   Needs the Azure CLI (winget install -e --id Microsoft.AzureCLI) and the
   Contributor role on the resource group (or subscription). Lesson 5 walks
@@ -23,7 +28,9 @@ param(
   [string]$AadTenantId = "",
   [string]$AadClientId = "",
   [string]$ManagementGroupIds = "",
-  [switch]$AllowMyIp   # temporarily let this laptop reach the database (for the workbook import)
+  [string]$AlertEmail = "",   # who gets "Northstar is down" emails
+  [switch]$AllowMyIp,         # temporarily let this laptop reach the database (for the workbook import)
+  [switch]$NoBasicPublishing  # turn off publish-profile deploys (after passwordless deploys work)
 )
 $ErrorActionPreference = "Stop"
 
@@ -39,7 +46,12 @@ function New-Secret([int]$Length) {
 }
 
 Write-Host "`n1/6 Checking Azure sign-in..." -ForegroundColor Cyan
+# Windows PowerShell 5.1 turns any error text from a program into a script-
+# stopping error while ErrorActionPreference is "Stop", even with 2>$null.
+# Where a failure is expected and handled, relax it briefly.
+$ErrorActionPreference = "Continue"
 $account = az account show 2>$null | ConvertFrom-Json
+$ErrorActionPreference = "Stop"
 if (-not $account) { az login | Out-Null; $account = az account show | ConvertFrom-Json }
 Write-Host "    Subscription: $($account.name) ($($account.id))"
 $answer = Read-Host "    Deploy Northstar into this subscription? (y/n)"
@@ -47,7 +59,8 @@ if ($answer -ne "y") { Write-Host "Stopped. Use 'az account set --subscription <
 $adminObjectId = az ad signed-in-user show --query id -o tsv
 
 Write-Host "`n2/6 Registering the Azure services Northstar uses (first time only)..." -ForegroundColor Cyan
-foreach ($ns in "Microsoft.Web", "Microsoft.DBforPostgreSQL", "Microsoft.KeyVault") {
+foreach ($ns in "Microsoft.Web", "Microsoft.DBforPostgreSQL", "Microsoft.KeyVault",
+                "Microsoft.OperationalInsights", "Microsoft.Insights", "Microsoft.ManagedIdentity") {
   az provider register --namespace $ns 2>$null | Out-Null
 }
 
@@ -55,6 +68,7 @@ Write-Host "`n3/6 Resource group $ResourceGroup in $Location..." -ForegroundColo
 az group create --name $ResourceGroup --location $Location --tags app=northstar | Out-Null
 
 Write-Host "`n4/6 Secrets: reusing existing ones if this is a re-deploy..." -ForegroundColor Cyan
+$ErrorActionPreference = "Continue"
 $vault = az keyvault list -g $ResourceGroup --query "[0].name" -o tsv 2>$null
 $dbPassword = $null; $flaskKey = $null; $aadSecret = ""
 if ($vault) {
@@ -63,6 +77,7 @@ if ($vault) {
   $aadSecret  = az keyvault secret show --vault-name $vault -n aad-client-secret --query value -o tsv 2>$null
   if ($aadSecret -eq "not-set-yet") { $aadSecret = "" }
 }
+$ErrorActionPreference = "Stop"
 if (-not $dbPassword) { $dbPassword = New-Secret 28; Write-Host "    New database password generated (stored only in Key Vault)" }
 if (-not $flaskKey)   { $flaskKey   = New-Secret 48; Write-Host "    New session signing key generated (stored only in Key Vault)" }
 if ($AadClientId -and -not $aadSecret) {
@@ -89,6 +104,8 @@ $paramFile = Join-Path $env:TEMP "northstar-params-$([guid]::NewGuid()).json"
     managementGroupIds = @{ value = $ManagementGroupIds }
     adminObjectId      = @{ value = $adminObjectId }
     adminClientIp      = @{ value = $myIp }
+    alertEmail         = @{ value = $AlertEmail }
+    allowBasicPublishing = @{ value = (-not $NoBasicPublishing.IsPresent) }
   }
 } | ConvertTo-Json -Depth 5 | ForEach-Object {
   # UTF-8 without a byte-order mark: Windows PowerShell 5.1's Set-Content
@@ -106,9 +123,15 @@ try {
 }
 if (-not $out) { throw "Deployment failed. Read the error above; Lesson 5 lists the common ones." }
 
-Write-Host "`n6/6 Saving the GitHub deployment credential..." -ForegroundColor Cyan
-$profilePath = Join-Path (Get-Location) "publish-profile.xml"
-az webapp deployment list-publishing-profiles -g $ResourceGroup -n $out.webAppName.value --xml | Set-Content -Path $profilePath -Encoding utf8
+Write-Host "`n6/6 Letting GitHub deploy without a password..." -ForegroundColor Cyan
+# Needs Owner or User Access Administrator. A Contributor gets "authorization
+# failed": that's expected, and the fallback below keeps you deploying.
+$ErrorActionPreference = "Continue"
+az role assignment create --assignee-object-id (az identity show -g $ResourceGroup -n "$AppName-deploy-$($out.resourceSuffix.value)" --query principalId -o tsv) `
+  --assignee-principal-type ServicePrincipal --role "Website Contributor" `
+  --scope (az webapp show -g $ResourceGroup -n $out.webAppName.value --query id -o tsv) --output none 2>$null
+$passwordless = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = "Stop"
 
 Write-Host "`nDone." -ForegroundColor Green
 Write-Host "  App:            $($out.webAppUrl.value)"
@@ -116,9 +139,23 @@ Write-Host "  Health check:   $($out.webAppUrl.value)/healthz"
 Write-Host "  Redirect URI for CRAG IT to add:  $($out.entraRedirectUri.value)"
 Write-Host "  Key Vault:      $($out.keyVaultName.value)"
 Write-Host ""
-Write-Host "Next, in GitHub (repo > Settings > Secrets and variables > Actions):" -ForegroundColor Yellow
-Write-Host "  Secret   AZURE_WEBAPP_PUBLISH_PROFILE = the whole content of $profilePath"
-Write-Host "  Variable AZURE_WEBAPP_NAME   = $($out.webAppName.value)"
-Write-Host "  Variable AZURE_WEBAPP_URL    = $($out.webAppUrl.value)"
-Write-Host "  Variable AZURE_DEPLOY_ENABLED = true"
-Write-Host "Then DELETE $profilePath : it is a password." -ForegroundColor Yellow
+Write-Host "In GitHub (repo > Settings > Secrets and variables > Actions > Variables):" -ForegroundColor Yellow
+Write-Host "  AZURE_WEBAPP_NAME    = $($out.webAppName.value)"
+Write-Host "  AZURE_WEBAPP_URL     = $($out.webAppUrl.value)"
+Write-Host "  AZURE_DEPLOY_ENABLED = true"
+if ($passwordless) {
+  Write-Host "  AZURE_CLIENT_ID       = $($out.deployClientId.value)"
+  Write-Host "  AZURE_TENANT_ID       = $($out.tenantId.value)"
+  Write-Host "  AZURE_SUBSCRIPTION_ID = $($out.subscriptionId.value)"
+  Write-Host "These three are identifiers, not passwords. GitHub now deploys with no stored secret." -ForegroundColor Green
+  Write-Host "Delete the AZURE_WEBAPP_PUBLISH_PROFILE secret if you added one, then run again with -NoBasicPublishing."
+} elseif (-not $NoBasicPublishing) {
+  $profilePath = Join-Path (Get-Location) "publish-profile.xml"
+  az webapp deployment list-publishing-profiles -g $ResourceGroup -n $out.webAppName.value --xml | Set-Content -Path $profilePath -Encoding utf8
+  Write-Host "  Secret AZURE_WEBAPP_PUBLISH_PROFILE = the whole content of $profilePath"
+  Write-Host "Then DELETE $profilePath : it is a password." -ForegroundColor Yellow
+  Write-Host ""
+  Write-Host "To deploy without a password later, ask someone with Owner rights to run:" -ForegroundColor Yellow
+  Write-Host "  $($out.deployGrantCommand.value)"
+  Write-Host "then run this script again."
+}

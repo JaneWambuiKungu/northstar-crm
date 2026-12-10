@@ -226,3 +226,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .small { font-size: 0.8rem; }
 td.overdue, span.overdue { color: var(--lost); font-weight: 700; }
 td.warn { color: var(--warn); font-weight: 700; }
+
+/* --- Stage 10: classes that replaced inline styles (CSP) ------------------ */
+.section-gap { margin-top: 1rem; }
+.prose-soft { font-size: 0.88rem; color: var(--ink-soft); white-space: pre-line; }
+.timeline-empty { border-left: none; padding-left: 0; }
+.error-page { max-width: 36rem; margin: 3rem auto; }

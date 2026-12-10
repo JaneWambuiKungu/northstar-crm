@@ -1,8 +1,10 @@
 // Northstar CRM: Azure infrastructure, as code.
 //
 // Deployed by infra/deploy.ps1 (read that first). Everything here works
-// with the Contributor role on one resource group: no role assignments
-// and no Entra app registrations are created by this template.
+// with the Contributor role on one resource group: no role assignments and
+// no Entra app registrations are created here. (deploy.ps1 then tries to
+// give the GitHub deploy identity access to the web app, which needs Owner
+// or User Access Administrator, and prints the command for IT if refused.)
 //
 // Creates:
 //   - App Service plan (Linux, B1) + web app running Python 3.12
@@ -10,6 +12,9 @@
 //   - Key Vault holding every secret; the web app reads them through its
 //     own managed identity (Key Vault references), so no secret is ever
 //     stored in plain text in app settings, in GitHub or in this file.
+//   - Monitoring (stage 10): Log Analytics + Application Insights in the
+//     same region, diagnostic logs from the app and database, and alerts.
+//   - A deploy identity for GitHub Actions with no password (OpenID Connect).
 
 @description('Short base name for resources, lowercase letters, numbers and hyphens')
 @maxLength(16)
@@ -48,6 +53,20 @@ param adminObjectId string
 @description('Optional: one public IP allowed to reach the database directly, for the one-time workbook import from a laptop. Leave empty afterwards.')
 param adminClientIp string = ''
 
+@description('Email address that receives alerts (app down, errors, database nearly full). Empty: alerts show in the portal only.')
+param alertEmail string = ''
+
+@description('GitHub repository allowed to deploy without a password, owner/name')
+param githubRepo string = 'JaneWambuiKungu/northstar-crm'
+
+@description('Allow publish-profile (password) deploys. Set false once passwordless deploys work.')
+param allowBasicPublishing bool = true
+
+@description('Days of automatic database backups kept (7 to 35)')
+@minValue(7)
+@maxValue(35)
+param backupRetentionDays int = 35
+
 // Web app and Key Vault names must be unique across all of Azure, so a short
 // stable suffix derived from the resource group is added.
 var suffix = take(uniqueString(resourceGroup().id), 6)
@@ -56,6 +75,9 @@ var planName = '${appName}-plan-${suffix}'
 var postgresName = '${appName}-pg-${suffix}'
 var keyVaultName = '${appName}-kv-${suffix}'
 var databaseName = 'northstar'
+var logsName = '${appName}-logs-${suffix}'
+var insightsName = '${appName}-ai-${suffix}'
+var deployIdentityName = '${appName}-deploy-${suffix}'
 
 resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
   name: planName
@@ -86,7 +108,7 @@ resource postgres 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
       autoGrow: 'Enabled'
     }
     backup: {
-      backupRetentionDays: 14
+      backupRetentionDays: backupRetentionDays
       geoRedundantBackup: 'Disabled'
     }
     highAvailability: {
@@ -108,8 +130,11 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-0
 }
 
 // "Allow Azure services": the 0.0.0.0 rule lets Azure-hosted services
-// connect. Connections still need the password and TLS. Stage 10 replaces
-// this with private networking.
+// connect: the web app and the Power BI service. It admits any Azure
+// customer's services too, so every connection still needs a password and
+// TLS, the app's login is the admin only on Key Vault, and Power BI's login
+// can read nothing but the reporting views. Private networking was weighed
+// in stage 10 (Lesson 10): it would need a Power BI data gateway.
 resource allowAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
   parent: postgres
   name: 'AllowAzureServices'
@@ -151,13 +176,13 @@ resource web 'Microsoft.Web/sites@2023-12-01' = {
   }
 }
 
-// GitHub Actions deploys with the app's publish profile, which needs basic
-// publishing credentials switched on for the deployment (SCM) endpoint only.
-// FTP stays off. Stage 10 replaces this with passwordless OpenID Connect.
+// Publish-profile deploys need basic publishing credentials on the
+// deployment (SCM) endpoint. Turn them off (allowBasicPublishing=false) once
+// GitHub deploys through the passwordless identity below. FTP is always off.
 resource scmBasicAuth 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
   parent: web
   name: 'scm'
-  properties: { allow: true }
+  properties: { allow: allowBasicPublishing }
 }
 
 resource ftpBasicAuth 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2023-12-01' = {
@@ -245,11 +270,173 @@ resource webSettings 'Microsoft.Web/sites/config@2023-12-01' = {
     DATABASE_URL: kvRef(secretDb.properties.secretUri)
     SECRET_KEY: kvRef(secretFlask.properties.secretUri)
     AAD_CLIENT_SECRET: kvRef(secretAad.properties.secretUri)
+    APPLICATIONINSIGHTS_CONNECTION_STRING: insights.properties.ConnectionString
+    // Don't send the monitoring library's own usage statistics to Microsoft
+    // endpoints outside the region; our telemetry stays in South Africa North.
+    APPLICATIONINSIGHTS_STATSBEAT_DISABLED_ALL: 'true'
     AAD_TENANT_ID: aadTenantId
     AAD_CLIENT_ID: aadClientId
     MANAGEMENT_GROUP_IDS: managementGroupIds
   }
 }
+
+// ---------------------------------------------------------------------------
+// Monitoring (stage 10)
+// ---------------------------------------------------------------------------
+
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: logsName
+  location: location
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30          // the first 31 days are included in the price
+    workspaceCapping: { dailyQuotaGb: 1 } // cost guard rail; a busy day stops collecting, it doesn't bill more
+  }
+}
+
+resource insights 'Microsoft.Insights/components@2020-02-02' = {
+  name: insightsName
+  location: location
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logs.id
+    DisableIpMasking: false      // visitors' IP addresses are not stored
+  }
+}
+
+resource webDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: web
+  name: 'to-log-analytics'
+  properties: {
+    workspaceId: logs.id
+    logs: [for c in [ 'AppServiceHTTPLogs', 'AppServiceConsoleLogs', 'AppServiceAppLogs', 'AppServicePlatformLogs', 'AppServiceAuditLogs' ]: {
+      category: c
+      enabled: true
+    }]
+    metrics: [ { category: 'AllMetrics', enabled: true } ]
+  }
+}
+
+resource dbDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
+  scope: postgres
+  name: 'to-log-analytics'
+  properties: {
+    workspaceId: logs.id
+    logs: [ { category: 'PostgreSQLLogs', enabled: true } ]
+    metrics: [ { category: 'AllMetrics', enabled: true } ]
+  }
+}
+
+resource alertGroup 'Microsoft.Insights/actionGroups@2023-01-01' = if (!empty(alertEmail)) {
+  name: '${appName}-alerts'
+  location: 'global'
+  properties: {
+    groupShortName: 'northstar'
+    enabled: true
+    emailReceivers: [ { name: 'admin', emailAddress: alertEmail, useCommonAlertSchema: true } ]
+  }
+}
+
+var alertActions = empty(alertEmail) ? [] : [ { actionGroupId: alertGroup.id } ]
+
+var alerts = [
+  {
+    name: 'app-unhealthy'
+    description: 'Northstar health check is failing: the app or its database is down.'
+    scope: web.id
+    namespace: 'Microsoft.Web/sites'
+    metric: 'HealthCheckStatus'
+    aggregation: 'Average'
+    operator: 'LessThan'
+    threshold: 100
+    severity: 1
+  }
+  {
+    name: 'app-server-errors'
+    description: 'More than 5 server errors (HTTP 5xx) in 5 minutes.'
+    scope: web.id
+    namespace: 'Microsoft.Web/sites'
+    metric: 'Http5xx'
+    aggregation: 'Total'
+    operator: 'GreaterThan'
+    threshold: 5
+    severity: 2
+  }
+  {
+    name: 'db-cpu-high'
+    description: 'Database CPU above 80% for 15 minutes: time to look at slow queries or a bigger tier.'
+    scope: postgres.id
+    namespace: 'Microsoft.DBforPostgreSQL/flexibleServers'
+    metric: 'cpu_percent'
+    aggregation: 'Average'
+    operator: 'GreaterThan'
+    threshold: 80
+    severity: 3
+  }
+  {
+    name: 'db-storage-high'
+    description: 'Database storage above 80% (it grows automatically, but costs more).'
+    scope: postgres.id
+    namespace: 'Microsoft.DBforPostgreSQL/flexibleServers'
+    metric: 'storage_percent'
+    aggregation: 'Average'
+    operator: 'GreaterThan'
+    threshold: 80
+    severity: 3
+  }
+]
+
+resource metricAlerts 'Microsoft.Insights/metricAlerts@2018-03-01' = [for a in alerts: {
+  name: '${appName}-${a.name}'
+  location: 'global'
+  properties: {
+    description: a.description
+    severity: a.severity
+    enabled: true
+    scopes: [ a.scope ]
+    evaluationFrequency: 'PT5M'
+    windowSize: a.metric == 'cpu_percent' ? 'PT15M' : 'PT5M'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          name: a.metric
+          criterionType: 'StaticThresholdCriterion'
+          metricNamespace: a.namespace
+          metricName: a.metric
+          timeAggregation: a.aggregation
+          operator: a.operator
+          threshold: a.threshold
+        }
+      ]
+    }
+    actions: alertActions
+  }
+}]
+
+// ---------------------------------------------------------------------------
+// Passwordless deploys from GitHub Actions (OpenID Connect, stage 10)
+// ---------------------------------------------------------------------------
+// GitHub proves "I am the production deploy job of this repo" with a
+// short-lived token; Azure trusts exactly that and nothing else. No secret
+// is stored in GitHub.
+
+resource deployIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: deployIdentityName
+  location: location
+}
+
+resource deployFederation 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  parent: deployIdentity
+  name: 'github-production'
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: 'repo:${githubRepo}:environment:production'
+    audiences: [ 'api://AzureADTokenExchange' ]
+  }
+}
+
 
 output webAppName string = web.name
 output webAppUrl string = 'https://${web.properties.defaultHostName}'
@@ -258,3 +445,8 @@ output postgresHost string = postgres.properties.fullyQualifiedDomainName
 output keyVaultName string = vault.name
 output postgresServerName string = postgres.name
 output resourceSuffix string = suffix
+output deployClientId string = deployIdentity.properties.clientId
+output tenantId string = subscription().tenantId
+output subscriptionId string = subscription().subscriptionId
+output deployGrantCommand string = 'az role assignment create --assignee-object-id ${deployIdentity.properties.principalId} --assignee-principal-type ServicePrincipal --role "Website Contributor" --scope ${web.id}'
+output logAnalyticsWorkspace string = logs.name

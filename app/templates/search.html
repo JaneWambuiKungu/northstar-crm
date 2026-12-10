@@ -16,7 +16,7 @@
   <thead><tr><th>Customer</th><th>Area</th><th>Stage</th><th class="num">Revenue ({{ config.CURRENCY }})</th><th>Products</th></tr></thead>
   <tbody>
     {% for opp in deals %}
-    <tr class="clickable" onclick="window.location='{{ url_for('views.opportunity_detail', opp_id=opp.id) }}'">
+    <tr class="clickable" data-href="{{ url_for('views.opportunity_detail', opp_id=opp.id) }}">
       <td><a href="{{ url_for('views.opportunity_detail', opp_id=opp.id) }}">{{ opp.account.name }}</a></td>
       <td>{{ opp.solution_area.name }}</td><td>{{ stage_badge(opp.deal_stage) }}</td>
       <td class="num">{{ money(opp.revenue) }}</td><td class="muted">{{ opp.products or '' }}</td>

@@ -24,7 +24,8 @@ Built in stages, each with a lesson in [docs/lessons](docs/lessons/README.md).
 | 7. Tasks: my list, hand-outs, overdue, deal tasks, management view of all tasks | Done |
 | 8. Management view: each specialist's work, latest TOR/meeting/demo dates per deal, activity feed, Nairobi time | Done |
 | 9. Export to Excel (typed, scoped, injection-safe); Power BI reporting views, read-only login, model, DAX and row-level security | Done |
-| 10 to 11. Go live, handover | Next |
+| 10. Go-live hardening: strict CSP and security headers, monitoring and alerts, passwordless deploys, dependency audit, restore drill, runbook, data protection checklist | Done |
+| 11. Handover: user and admin guides, demo script | Next |
 
 Every push runs the tests (unit, a role-by-route access matrix, migrations
 up/down/up on Postgres 16) and compiles the Azure template.

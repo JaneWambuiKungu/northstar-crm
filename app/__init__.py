@@ -1,3 +1,6 @@
+import logging
+import os
+
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_login import LoginManager
@@ -13,11 +16,26 @@ migrate = Migrate()
 # token that only our own pages know (forms: a hidden field; JavaScript: the
 # X-CSRFToken header, read from the meta tag in layout.html).
 csrf = CSRFProtect()
+_monitoring_started = False
+
+
+def _start_monitoring():
+    """Send requests, errors, slow database calls and log lines to Azure
+    Application Insights, when Azure gives us its connection string.
+    Must run before Flask() is created so Flask is instrumented. Once per
+    process; never on a laptop or in tests (no connection string there)."""
+    global _monitoring_started
+    if _monitoring_started or not os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
+        return
+    from azure.monitor.opentelemetry import configure_azure_monitor
+    configure_azure_monitor(logger_name="app")
+    _monitoring_started = True
 
 
 def create_app(config_overrides=None):
     """Build the app. config_overrides (used by tests) are applied before
     the database is connected, so a test can point at its own database."""
+    _start_monitoring()
     app = Flask(__name__)
     app.config.from_object(get_config())
     if config_overrides:
@@ -29,6 +47,9 @@ def create_app(config_overrides=None):
         )
     if app.config["IS_PRODUCTION"]:
         _check_production_config(app.config)
+        # INFO and above reach App Service logs and Application Insights
+        # (exports, sign-ins and role changes are logged at INFO).
+        app.logger.setLevel(logging.INFO)
         # Azure's front end terminates HTTPS and forwards plain HTTP with
         # X-Forwarded-* headers. ProxyFix trusts one such hop so that
         # url_for(..., _external=True) builds https:// links, which the
@@ -41,6 +62,9 @@ def create_app(config_overrides=None):
     login_manager.init_app(app)
     csrf.init_app(app)
     login_manager.login_view = "auth.login"
+
+    from app.security import init_security
+    init_security(app)
 
     @login_manager.user_loader
     def load_user(user_id):

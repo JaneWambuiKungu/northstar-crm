@@ -15,5 +15,5 @@ your own Windows laptop. Read them in order: each one builds on the last.
 | 7 | [Account manager tasks: workflow design, CRM concepts](07-tasks.md) | Done |
 | 8 | [Management view: dashboards, KPIs, query design](08-management-view.md) | Done |
 | 9 | [Reporting: Excel export, data warehousing, Power BI, DAX](09-reporting.md) | Done (Power BI steps need the Azure deploy) |
-| 10 | Go live: production operations, security, data protection | Next |
-| 11 | Handover: support, change management, presenting | |
+| 10 | [Go live: production operations, security, data protection](10-go-live.md) | Done (go-live steps need Azure and CRAG) |
+| 11 | Handover: support, change management, presenting | Next |

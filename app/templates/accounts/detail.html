@@ -16,7 +16,7 @@
   <thead><tr><th>Area</th><th>Specialist</th><th>Account manager</th><th>Stage</th><th class="num">Revenue ({{ config.CURRENCY }})</th><th>Expected close</th></tr></thead>
   <tbody>
     {% for opp in deals %}
-    <tr class="clickable" onclick="window.location='{{ url_for('views.opportunity_detail', opp_id=opp.id) }}'">
+    <tr class="clickable" data-href="{{ url_for('views.opportunity_detail', opp_id=opp.id) }}">
       <td><a href="{{ url_for('views.opportunity_detail', opp_id=opp.id) }}">{{ opp.solution_area.name }}</a></td>
       <td>{{ opp.specialist.full_name }}</td>
       <td>{{ opp.account_manager_name }}</td>
@@ -40,7 +40,7 @@
     <p class="hint">The old name is kept as another spelling.</p>
   </form>
   <form method="post" action="{{ url_for('records.merge_account', account_id=account.id) }}" class="panel"
-        onsubmit="return confirm('Move every deal from {{ account.name }} into the chosen customer and remove this duplicate?')">
+        data-confirm="Move every deal from {{ account.name }} into the chosen customer and remove this duplicate?">
     <h2>Merge duplicate</h2>
     {{ merge_form.hidden_tag() }}
     {{ merge_form.merge_into_id(aria_label="Merge into") }}

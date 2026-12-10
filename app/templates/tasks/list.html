@@ -17,7 +17,7 @@
 <form method="get" class="filter-bar">
   <input type="hidden" name="view" value="{{ view }}">
   <label>Show
-    <select name="status" onchange="this.form.submit()">
+    <select name="status" data-autosubmit>
       {% for v, label in [('open', 'Open'), ('finished', 'Done or cancelled'), ('all', 'All')] %}
       <option value="{{ v }}" {{ 'selected' if status == v }}>{{ label }}</option>
       {% endfor %}
@@ -25,7 +25,7 @@
   </label>
   {% if view == 'all' %}
   <label>Person
-    <select name="person" onchange="this.form.submit()">
+    <select name="person" data-autosubmit>
       <option value="">Everyone</option>
       {% for p in people %}<option value="{{ p.id }}" {{ 'selected' if person_id == p.id }}>{{ p.display_name }}</option>{% endfor %}
     </select>

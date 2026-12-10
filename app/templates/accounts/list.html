@@ -14,7 +14,7 @@
   <thead><tr><th>Customer</th><th class="num">Deals you can see</th><th>Other spellings</th></tr></thead>
   <tbody>
     {% for account, n in rows %}
-    <tr class="clickable" onclick="window.location='{{ url_for('records.account_detail', account_id=account.id) }}'">
+    <tr class="clickable" data-href="{{ url_for('records.account_detail', account_id=account.id) }}">
       <td><a href="{{ url_for('records.account_detail', account_id=account.id) }}">{{ account.name }}</a></td>
       <td class="num">{{ n }}</td>
       <td class="muted">{{ (account.raw_aliases or [])|reject('equalto', account.name)|join(', ') }}</td>

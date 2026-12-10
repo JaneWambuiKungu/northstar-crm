@@ -5,6 +5,8 @@ Nothing secret is hardcoded. Azure App Service injects these as App Settings;
 locally they come from a .env file (see .env.example) loaded via python-dotenv.
 """
 import os
+from datetime import timedelta
+
 from dotenv import load_dotenv
 
 # Load a local .env file into the process environment. In Azure App Service
@@ -27,6 +29,9 @@ class Config:
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "true").lower() == "true"
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # Signed out after 8 hours without a click (renewed on every request,
+    # see app/security.py). A forgotten open laptop doesn't stay signed in.
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=8)
 
     # --- Entra ID (Azure AD) SSO -----------------------------------------
     # From the App Registration created in CRAG's Entra ID tenant.
@@ -55,8 +60,6 @@ class Config:
     # its Summary tab prints totals in $, so amounts are US dollars.
     CURRENCY = os.environ.get("CURRENCY", "USD")
 
-    # --- Excel export ----------------------------------------------------
-    EXCEL_EXPORT_DIR = os.environ.get("EXCEL_EXPORT_DIR", "/tmp/northstar_exports")
 
 
 class DevConfig(Config):
