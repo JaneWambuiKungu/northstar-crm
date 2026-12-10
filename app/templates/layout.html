@@ -20,6 +20,9 @@
         {% set open_n, overdue_n = my_task_counts() %}
         <a href="{{ url_for('tasks.task_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('tasks.') }}">My tasks{% if open_n %} <span class="nav-count{{ ' nav-count-alert' if overdue_n }}" title="{{ open_n }} open{{ ', %d overdue' % overdue_n if overdue_n }}">{{ open_n }}</span>{% endif %}</a>
         {% endif %}
+        {% if current_user.is_authenticated and current_user.is_active and current_user.role.value == 'management' %}
+        <a href="{{ url_for('team.overview') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('team.') }}">Team</a>
+        {% endif %}
         {% if current_user.is_authenticated and current_user.is_admin %}
         <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.endpoint == 'admin.users' }}">Admin · Users</a>
         {% endif %}

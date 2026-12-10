@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import money %}
+{% block title %}Team{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>What each specialist is doing</h1>
+  <a class="btn btn-secondary" href="{{ url_for('team.activity') }}">All activity</a>
+</div>
+<form method="get" class="filter-bar">
+  <label>Period
+    <select name="days" onchange="this.form.submit()">
+      {% for d, label in periods.items() %}<option value="{{ d }}" {{ 'selected' if d == days }}>Last {{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button class="btn btn-secondary" type="submit">Show</button></noscript>
+</form>
+<p class="hint">Times are Nairobi time. Activity counts include only what was logged in Northstar; the workbook had no dates.</p>
+<div class="table-scroll">
+<table class="team-table">
+  <thead>
+    <tr>
+      <th>Specialist</th><th class="num">Open deals</th><th class="num">Open revenue ({{ config.CURRENCY }})</th>
+      <th class="num">Done, last {{ periods[days] }}</th>
+      {% for t in key_types %}<th class="num">{{ t.label }}</th>{% endfor %}
+      <th>Last activity</th><th class="num">Planned, next 14 days</th><th class="num">Overdue plans</th>
+      <th class="num" title="Open deals with nothing logged in {{ stale_days }} days">Quiet {{ stale_days }}+ days</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><a href="{{ url_for('team.specialist', specialist_id=r.s.id) }}">{{ r.s.full_name }}</a>
+        <div class="muted small">{{ r.s.areas|map(attribute='name')|sort|join(', ') }}</div></td>
+      <td class="num">{{ r.open[0] }}</td>
+      <td class="num">{{ money(r.open[1]) }}</td>
+      <td class="num"><strong>{{ r.done }}</strong></td>
+      {% for t in key_types %}<td class="num">{{ r.by_type.get(t, 0) or '·' }}</td>{% endfor %}
+      <td>{% if r.last %}{{ r.last.activity_type.label }} · {{ r.last.opportunity.account.name }}<div class="muted small">{{ r.last.completed_at|local }}</div>{% else %}<span class="muted">None logged yet</span>{% endif %}</td>
+      <td class="num">{{ r.upcoming or '·' }}</td>
+      <td class="num {{ 'overdue' if r.overdue }}">{{ r.overdue or '·' }}</td>
+      <td class="num {{ 'warn' if r.stale }}">{{ r.stale or '·' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

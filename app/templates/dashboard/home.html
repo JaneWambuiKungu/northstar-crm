@@ -28,12 +28,12 @@
 <h2>Recent activity — who did what, exactly when</h2>
 <table>
   <thead>
-    <tr><th>Completed at (UTC)</th><th>Account</th><th>Activity</th><th>Stage</th><th>By</th></tr>
+    <tr><th>Completed (Nairobi time)</th><th>Account</th><th>Activity</th><th>Stage</th><th>By</th></tr>
   </thead>
   <tbody>
     {% for entry in recent_activity %}
     <tr>
-      <td>{{ entry.completed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ entry.completed_at|local }}</td>
       <td>{{ entry.opportunity.account.name }}</td>
       <td>{{ entry.activity_type.value }}</td>
       <td>{{ entry.deal_stage_at_time.value }}</td>

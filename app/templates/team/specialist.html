@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import money, stage_badge %}
+{% block title %}{{ spec.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('team.overview') }}">← Team</a></p>
+<h1>{{ spec.full_name }}</h1>
+<form method="get" class="filter-bar">
+  <label>Deals
+    <select name="show" onchange="this.form.submit()">
+      <option value="open" {{ 'selected' if show == 'open' }}>Open (Pipeline, Focused)</option>
+      <option value="all" {{ 'selected' if show == 'all' }}>All</option>
+    </select>
+  </label>
+  {% if areas|length > 1 %}
+  <label>Area
+    <select name="area" onchange="this.form.submit()">
+      <option value="">All</option>
+      {% for a in areas %}<option value="{{ a.id }}" {{ 'selected' if area_id == a.id }}>{{ a.name }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <noscript><button class="btn btn-secondary" type="submit">Show</button></noscript>
+</form>
+<p class="hint">Each date is the latest time that activity was completed on the deal, in Nairobi time. "Workbook" shows the activity recorded in Excel before Northstar, which had no date.</p>
+
+<div class="table-scroll">
+<table class="team-table">
+  <thead>
+    <tr><th>Customer</th><th>Area</th><th>Stage</th><th class="num">Revenue</th>
+      {% for t in key_types %}<th>{{ t.label }}</th>{% endfor %}
+      <th>Other</th><th>Next planned</th></tr>
+  </thead>
+  <tbody>
+    {% for d in deals %}
+    {% set got = latest.get(d.id, {}) %}
+    <tr>
+      <td><a href="{{ url_for('views.opportunity_detail', opp_id=d.id) }}">{{ d.account.name }}</a>
+        {% if not got and d.current_activity %}<div class="muted small">Workbook: {{ d.current_activity.label }}{% if d.legacy_activity_count %} ({{ d.legacy_activity_count }}){% endif %}</div>{% endif %}</td>
+      <td>{{ d.solution_area.name }}</td>
+      <td>{{ stage_badge(d.deal_stage) }}</td>
+      <td class="num">{{ money(d.revenue) }}</td>
+      {% for t in key_types %}<td class="when">{{ got[t]|local('%d %b %Y') if got.get(t) else '·' }}</td>{% endfor %}
+      <td class="small">{% for t, when in got.items() if t not in key_types %}{{ t.label }} {{ when|local('%d %b') }}{{ ', ' if not loop.last }}{% else %}·{% endfor %}</td>
+      <td>{% set p = nxt.get(d.id) %}{% if p %}<span class="{{ 'overdue' if p.planned_for < today }}">{{ p.activity_type.label }} {{ p.planned_for.strftime('%d %b') }}</span>{% else %}<span class="muted">·</span>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="{{ 6 + key_types|length }}" class="empty">No deals</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Latest activity on {{ spec.full_name.split()[0] }}'s deals</h2>
+<table>
+  <thead><tr><th>When (Nairobi)</th><th>Customer</th><th>Activity</th><th>Stage then</th><th>Logged by</th></tr></thead>
+  <tbody>
+    {% for e in feed %}
+    <tr><td>{{ e.completed_at|local }}</td><td>{{ e.opportunity.account.name }}</td><td>{{ e.activity_type.label }}</td>
+        <td>{{ e.deal_stage_at_time.value }}</td><td>{{ e.completed_by.display_name }}</td></tr>
+    {% else %}
+    <tr><td colspan="5" class="empty">Nothing logged in Northstar yet</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

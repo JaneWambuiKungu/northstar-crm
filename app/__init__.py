@@ -66,6 +66,20 @@ def create_app(config_overrides=None):
     from app.routes.tasks import tasks_bp, open_task_counts
     app.register_blueprint(tasks_bp)
 
+    from app.routes.team import team_bp
+    app.register_blueprint(team_bp)
+
+    @app.template_filter("local")
+    def _local_time(value, fmt="%d %b %Y %H:%M"):
+        """Show a stored UTC time in the office's time zone."""
+        from datetime import timezone as _tz
+        from app.models import LOCAL_TZ
+        if value is None:
+            return "—"
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=_tz.utc)
+        return value.astimezone(LOCAL_TZ).strftime(fmt)
+
     @app.context_processor
     def _task_badge():
         # Lazy: only runs the count if a template actually shows the badge.

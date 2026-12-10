@@ -217,3 +217,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .side-section .page-head h2 { margin: 0; }
 @media (max-width: 700px) { .task { flex-direction: column; } }
 .task-meta .overdue { color: var(--lost); font-weight: 700; }
+
+/* --- Stage 8: team view --------------------------------------------------- */
+.team-table td, .team-table th { white-space: nowrap; }
+.team-table td:first-child { white-space: normal; min-width: 12rem; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.when { font-variant-numeric: tabular-nums; }
+.small { font-size: 0.8rem; }
+td.overdue, span.overdue { color: var(--lost); font-weight: 700; }
+td.warn { color: var(--warn); font-weight: 700; }

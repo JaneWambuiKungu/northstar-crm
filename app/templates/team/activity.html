@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% block title %}All activity{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('team.overview') }}">← Team</a></p>
+<h1>All activity</h1>
+<form method="get" class="filter-bar">
+  <label>Activity
+    <select name="type">
+      <option value="">All</option>
+      {% for t in types %}<option value="{{ t.value }}" {{ 'selected' if atype == t.value }}>{{ t.label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Specialist
+    <select name="specialist">
+      <option value="">All</option>
+      {% for s in specialists %}<option value="{{ s.id }}" {{ 'selected' if spec_id == s.id }}>{{ s.full_name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>From <input type="date" name="from" value="{{ start or '' }}"></label>
+  <label>To <input type="date" name="to" value="{{ end or '' }}"></label>
+  <button class="btn btn-secondary" type="submit">Show</button>
+</form>
+<p class="hint">{{ total }} activit{{ 'y' if total == 1 else 'ies' }}{% if total > entries|length %}, showing the latest {{ entries|length }}{% endif %}. Dates are Nairobi time.</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>When</th><th>Customer</th><th>Activity</th><th>Specialist</th><th>Area</th><th>Stage then</th><th>Logged by</th><th>Notes</th></tr></thead>
+  <tbody>
+    {% for e in entries %}
+    <tr><td>{{ e.completed_at|local }}</td>
+        <td><a href="{{ url_for('views.opportunity_detail', opp_id=e.opportunity_id) }}">{{ e.opportunity.account.name }}</a></td>
+        <td>{{ e.activity_type.label }}</td><td>{{ e.opportunity.specialist.full_name }}</td>
+        <td>{{ e.opportunity.solution_area.name }}</td><td>{{ e.deal_stage_at_time.value }}</td>
+        <td>{{ e.completed_by.display_name }}</td><td class="small">{{ e.notes or '' }}</td></tr>
+    {% else %}
+    <tr><td colspan="8" class="empty">No activity matches</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -88,6 +88,19 @@ class ActivityType(str, enum.Enum):
     # it just isn't one of the 11 real activity types above.
     STAGE_CHANGE = "STAGE CHANGE"
 
+    @property
+    def label(self):
+        """Short, readable name for screens and column headers."""
+        return _ACTIVITY_LABELS.get(self.value, self.value.title())
+
+
+_ACTIVITY_LABELS = {
+    "TOR'S": "TOR", "MEETINGS": "Meeting", "DEMOS": "Demo", "POCS": "PoC", "PRESENTATIONS": "Presentation",
+    "WORKSHOPS": "Workshop", "SIZING": "Sizing", "GAP ANALYSIS": "Gap analysis",
+    "DEAL REGISTRATION": "Deal registration", "CUSTOMER SUCCESS/REF'S": "Customer reference",
+    "T-36": "T-36", "STAGE CHANGE": "Stage change",
+}
+
 
 class UserRole(str, enum.Enum):
     PENDING = "pending"  # first login, before an admin assigns a real role — sees nothing
@@ -270,6 +283,9 @@ class ActivityLog(db.Model):
         # double-click — not against logging the same activity type again
         # later (TOR done twice on a re-opened deal is legitimate).
         UniqueConstraint("opportunity_id", "activity_type", "completed_at", name="uq_activity_event"),
+        # The management feed reads "everything in the last N days, newest
+        # first", which this index answers without scanning the table.
+        db.Index("ix_activity_log_completed_at", "completed_at"),
     )
 
 

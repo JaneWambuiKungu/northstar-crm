@@ -30,7 +30,7 @@
       <dt>Profit ({{ config.CURRENCY }})</dt><dd>{{ '{:,.0f}'.format(opportunity.profit) if opportunity.profit else '—' }}</dd>
       <dt>Expected Close</dt><dd>{{ opportunity.expected_close.strftime('%d %b %Y') if opportunity.expected_close else '—' }}</dd>
       <dt>Current Activity</dt><dd>{{ opportunity.current_activity.value if opportunity.current_activity else '—' }}</dd>
-      <dt>Last Updated</dt><dd>{{ opportunity.updated_at.strftime('%d %b %Y %H:%M') }} UTC</dd>
+      <dt>Last Updated</dt><dd>{{ opportunity.updated_at|local }} (Nairobi)</dd>
       {% if opportunity.legacy_activity_count is not none %}<dt>Activities before Northstar</dt><dd>{{ opportunity.legacy_activity_count }} (from the workbook, undated)</dd>{% endif %}
       {% if opportunity.source_sheet %}<dt>Imported from</dt><dd>{{ opportunity.source_sheet }} tab, row {{ opportunity.source_row }}</dd>{% endif %}
     </dl>
@@ -91,7 +91,7 @@
       <table class="history">
         <tbody>
           {% for c in history %}
-          <tr><td class="muted">{{ c.changed_at.strftime('%d %b %Y %H:%M') }}</td>
+          <tr><td class="muted">{{ c.changed_at|local }}</td>
               <td>{{ c.field_name.replace('_id', '').replace('_', ' ') }}</td>
               <td>{{ c.old_value or '—' }} → {{ c.new_value or '—' }}</td>
               <td class="muted">{{ c.changed_by.display_name if c.changed_by else 'system' }}</td></tr>
@@ -109,7 +109,7 @@
       {% for entry in timeline %}
       <li>
         <div class="ttype">{{ entry.activity_type.value }}</div>
-        <div class="tmeta">{{ entry.completed_at.strftime('%d %b %Y %H:%M') }} UTC · stage: {{ entry.deal_stage_at_time.value }}</div>
+        <div class="tmeta">{{ entry.completed_at|local }} · stage: {{ entry.deal_stage_at_time.value }}</div>
         {% if entry.notes %}<div class="tnotes">{{ entry.notes }}</div>{% endif %}
       </li>
       {% else %}

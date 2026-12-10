@@ -7,7 +7,7 @@ from flask import Blueprint, render_template
 from flask_login import login_required, current_user
 from sqlalchemy import func
 
-from app.models import ActivityLog
+from app.models import ActivityLog, Opportunity
 from app.rbac import scoped_opportunities
 
 from app.models import Task, TaskStatus
@@ -29,16 +29,15 @@ def home():
 
     # "Management wants to see exactly when each specialist completed
     # their last TOR/Meeting/Demo for an account" — this is that view.
+    # Scope first, then take the latest 50, so everyone sees their own
+    # latest 50 (not what's left of everyone's latest 50 after filtering).
+    visible = scoped_opportunities(current_user).with_entities(Opportunity.id)
     recent_activity = (
-        ActivityLog.query.join(ActivityLog.opportunity)
-        .filter(ActivityLog.opportunity.has(id=ActivityLog.opportunity_id))
+        ActivityLog.query.filter(ActivityLog.opportunity_id.in_(visible))
         .order_by(ActivityLog.completed_at.desc())
         .limit(50)
         .all()
     )
-    # Scope recent_activity to what this user can see, same rule as everywhere else.
-    visible_opp_ids = {o.id for o in opps}
-    recent_activity = [a for a in recent_activity if a.opportunity_id in visible_opp_ids]
 
     my_tasks = (Task.query.filter(Task.assigned_to_user_id == current_user.id, Task.status == TaskStatus.OPEN)
                 .order_by(Task.due_date.is_(None), Task.due_date).limit(5).all())
