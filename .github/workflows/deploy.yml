@@ -23,7 +23,10 @@ jobs:
   build-and-deploy:
     needs: test
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    # Skipped until the Azure resources exist (stage 5). Turn on by setting the
+    # repository variable AZURE_DEPLOY_ENABLED=true in GitHub:
+    # Settings -> Secrets and variables -> Actions -> Variables.
+    if: github.ref == 'refs/heads/main' && vars.AZURE_DEPLOY_ENABLED == 'true'
     steps:
       - uses: actions/checkout@v4
 

@@ -44,6 +44,12 @@ class Config:
         g.strip() for g in os.environ.get("MANAGEMENT_GROUP_IDS", "").split(",") if g.strip()
     ]
 
+    # --- Local development sign-in -----------------------------------------
+    # Lets you run the app on a laptop before Entra ID is set up.
+    # Never enable in Azure: create_app() refuses to start if you try.
+    DEV_LOGIN_ENABLED = os.environ.get("DEV_LOGIN_ENABLED", "false").lower() == "true"
+    IS_PRODUCTION = os.environ.get("FLASK_ENV", "development") == "production"
+
     # --- Excel export ----------------------------------------------------
     EXCEL_EXPORT_DIR = os.environ.get("EXCEL_EXPORT_DIR", "/tmp/northstar_exports")
 

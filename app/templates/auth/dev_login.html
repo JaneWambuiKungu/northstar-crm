@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block title %}Local sign-in{% endblock %}
+{% block content %}
+<h1>Local sign-in (development only)</h1>
+<p>This page only exists on your laptop. In Azure, everyone signs in with their CRAG Microsoft account.</p>
+{% if users %}
+<form method="post">
+  <label for="user_id">Sign in as</label>
+  <select id="user_id" name="user_id">
+    {% for u in users %}
+    <option value="{{ u.id }}">{{ u.display_name }} ({{ u.role.value.replace('_', ' ') }})</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Sign in</button>
+</form>
+{% else %}
+<p>No local test users yet. Run <code>flask dev-users</code> in the terminal, then reload this page.</p>
+{% endif %}
+{% endblock %}

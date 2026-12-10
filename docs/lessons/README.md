@@ -1,0 +1,19 @@
+# Northstar CRM course
+
+One lesson per build stage. Each lesson explains what was built in that
+stage, the concepts behind it from first principles, and hands-on steps on
+your own Windows laptop. Read them in order: each one builds on the last.
+
+| # | Lesson | Stage status |
+|---|---|---|
+| 1 | [Foundations: web apps, the terminal, Git, Python](01-foundations.md) | Done |
+| 2 | Data model: relational databases, SQL, migrations | Next |
+| 3 | Data migration: ETL, data quality, reconciliation | |
+| 4 | Access control: authentication, authorization, security testing | |
+| 5 | First Azure deploy: cloud, DevOps, CI/CD | |
+| 6 | Data entry screens: HTTP, forms, validation, UX | |
+| 7 | Account manager tasks: workflow design, CRM concepts | |
+| 8 | Management view: dashboards, KPIs, query design | |
+| 9 | Reporting: data warehousing, Power BI, DAX | |
+| 10 | Go live: production operations, security, data protection | |
+| 11 | Handover: support, change management, presenting | |

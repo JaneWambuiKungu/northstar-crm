@@ -48,6 +48,12 @@ Architecture decision and the three options considered are in the
 
 ## Local development
 
+On Windows, follow [Lesson 1](docs/lessons/01-foundations.md) step by step:
+it runs the app on SQLite with a laptop-only sign-in page, no Docker needed.
+The course for every stage is in [docs/lessons](docs/lessons/README.md).
+
+With Docker instead:
+
 ```bash
 cp .env.example .env            # fill in what you have; AAD_* can stay blank for now
 docker compose up --build       # starts Postgres + the app on :8000

@@ -5,3 +5,6 @@ __pycache__/
 data_quality_report.csv
 .pytest_cache/
 /tmp/
+data/
+*.xlsx
+instance/

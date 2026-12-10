@@ -13,6 +13,11 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(get_config())
 
+    if app.config["DEV_LOGIN_ENABLED"] and app.config["IS_PRODUCTION"]:
+        raise RuntimeError(
+            "DEV_LOGIN_ENABLED=true is not allowed when FLASK_ENV=production."
+        )
+
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
@@ -33,5 +38,11 @@ def create_app():
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(views_bp)
     app.register_blueprint(admin_bp)
+
+    if app.config["DEV_LOGIN_ENABLED"]:
+        from app.dev_auth import dev_auth_bp, create_dev_users
+        app.register_blueprint(dev_auth_bp)
+        app.cli.add_command(create_dev_users)
+        login_manager.login_view = "dev_auth.login"
 
     return app
