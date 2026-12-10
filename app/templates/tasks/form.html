@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import field, flashes %}
+{% block title %}{{ 'Edit task' if task else 'New task' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit task' if task else 'New task' }}</h1>
+{% if opportunity %}<p class="muted">About the deal <a href="{{ url_for('views.opportunity_detail', opp_id=opportunity.id) }}">{{ opportunity.account.name }}: {{ opportunity.solution_area.name }}</a>. Only people who can see this deal can be given the task.</p>{% endif %}
+{{ flashes() }}
+<form method="post" class="record-form" novalidate>
+  {{ form.hidden_tag() }}
+  {% if opportunity and not task %}<input type="hidden" name="opportunity_id" value="{{ opportunity.id }}"><input type="hidden" name="next" value="deal">{% endif %}
+  <div class="form-grid">
+    {{ field(form.title, wide=True, autofocus=True) }}
+    {{ field(form.assigned_to_user_id) }}
+    {{ field(form.priority) }}
+    {{ field(form.due_date, type="date") }}
+    {{ field(form.details, rows=4, wide=True) }}
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-secondary" href="{{ url_for('views.opportunity_detail', opp_id=opportunity.id) if opportunity and not task else url_for('tasks.task_list') }}">Back</a>
+    <button type="submit" class="btn">{{ 'Save task' if task else 'Add task' }}</button>
+  </div>
+</form>
+{% endblock %}

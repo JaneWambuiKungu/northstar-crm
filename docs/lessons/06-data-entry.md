@@ -163,7 +163,7 @@ stage change also adds a `STAGE_CHANGE` entry to the activity timeline.
 2. Plan a demo for yesterday. Check it shows as overdue. Mark it done and
    find it in the timeline.
 3. Change a deal's stage and read its change history.
-4. Run `flask sql "SELECT field, old_value, new_value, changed_at FROM field_change ORDER BY id DESC LIMIT 5"`.
+4. Run `flask sql "SELECT field_name, old_value, new_value, changed_at FROM field_change ORDER BY id DESC LIMIT 5"`.
 5. Run only this stage's tests: `pytest tests/test_data_entry.py -v`.
 
 ## Words to know

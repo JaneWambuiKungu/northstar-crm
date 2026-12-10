@@ -71,6 +71,22 @@
     </div>
 
     <div class="side-section">
+      <div class="page-head"><h2>Tasks</h2><a class="btn btn-secondary btn-small" href="{{ url_for('tasks.new_task', opportunity_id=opportunity.id) }}">Add task</a></div>
+      <ul class="planned">
+        {% for t in deal_tasks %}
+        <li class="{{ 'muted' if t.status.value != 'Open' }}">
+          <span>{% if t.status.value == 'Done' %}✓ {% endif %}<strong>{{ t.title }}</strong> · {{ t.assigned_to.display_name }}
+            {% if t.due_date %} · <span class="{{ 'overdue' if t.is_overdue() }}">due {{ t.due_date.strftime('%d %b %Y') }}{{ ' (overdue)' if t.is_overdue() }}</span>{% endif %}
+            {% if t.status.value != 'Open' %} · {{ t.status.value|lower }}{% endif %}</span>
+          {% if t.status.value == 'Open' %}<form method="post" action="{{ url_for('tasks.complete_task', task_id=t.id) }}">{{ task_action_form.hidden_tag() }}<input type="hidden" name="next" value="deal"><button class="btn btn-small" type="submit">Done</button></form>{% endif %}
+        </li>
+        {% else %}
+        <li class="muted">No tasks you can see</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="side-section">
       <h2>Change history</h2>
       <table class="history">
         <tbody>

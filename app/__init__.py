@@ -63,6 +63,15 @@ def create_app(config_overrides=None):
     from app.routes.records import records_bp
     app.register_blueprint(records_bp)
 
+    from app.routes.tasks import tasks_bp, open_task_counts
+    app.register_blueprint(tasks_bp)
+
+    @app.context_processor
+    def _task_badge():
+        # Lazy: only runs the count if a template actually shows the badge.
+        from flask_login import current_user
+        return {"my_task_counts": lambda: open_task_counts(current_user)}
+
     from app.health import health_bp
     app.register_blueprint(health_bp)
 

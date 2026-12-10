@@ -10,6 +10,9 @@ from sqlalchemy import func
 from app.models import ActivityLog
 from app.rbac import scoped_opportunities
 
+from app.models import Task, TaskStatus
+from app.routes.tasks import open_task_counts
+
 dashboard_bp = Blueprint("dashboard", __name__)
 
 
@@ -37,8 +40,13 @@ def home():
     visible_opp_ids = {o.id for o in opps}
     recent_activity = [a for a in recent_activity if a.opportunity_id in visible_opp_ids]
 
+    my_tasks = (Task.query.filter(Task.assigned_to_user_id == current_user.id, Task.status == TaskStatus.OPEN)
+                .order_by(Task.due_date.is_(None), Task.due_date).limit(5).all())
+    open_tasks, overdue_tasks = open_task_counts(current_user)
+
     return render_template(
         "dashboard/home.html",
+        my_tasks=my_tasks, open_tasks=open_tasks, overdue_tasks=overdue_tasks,
         opportunities=opps,
         total_revenue=total_revenue,
         by_stage=by_stage,

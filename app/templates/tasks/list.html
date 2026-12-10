@@ -1,0 +1,72 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import flashes %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ {'mine': 'My tasks', 'given': 'Tasks I gave others', 'all': 'All tasks'}[view] }}</h1>
+  <a class="btn" href="{{ url_for('tasks.new_task') }}">New task</a>
+</div>
+{{ flashes() }}
+
+<nav class="tabs" aria-label="Which tasks">
+  <a href="{{ url_for('tasks.task_list', view='mine', status=status) }}" class="{{ 'active' if view == 'mine' }}">Mine</a>
+  <a href="{{ url_for('tasks.task_list', view='given', status=status) }}" class="{{ 'active' if view == 'given' }}">I gave others</a>
+  {% if is_mgmt %}<a href="{{ url_for('tasks.task_list', view='all', status=status) }}" class="{{ 'active' if view == 'all' }}">Everyone</a>{% endif %}
+</nav>
+
+<form method="get" class="filter-bar">
+  <input type="hidden" name="view" value="{{ view }}">
+  <label>Show
+    <select name="status" onchange="this.form.submit()">
+      {% for v, label in [('open', 'Open'), ('finished', 'Done or cancelled'), ('all', 'All')] %}
+      <option value="{{ v }}" {{ 'selected' if status == v }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if view == 'all' %}
+  <label>Person
+    <select name="person" onchange="this.form.submit()">
+      <option value="">Everyone</option>
+      {% for p in people %}<option value="{{ p.id }}" {{ 'selected' if person_id == p.id }}>{{ p.display_name }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <noscript><button class="btn btn-secondary" type="submit">Filter</button></noscript>
+</form>
+
+{% if not total %}
+<p class="empty">No tasks here. {% if view == 'mine' and status == 'open' %}You're all caught up.{% endif %}</p>
+{% endif %}
+
+{% for bucket, items in grouped.items() if items %}
+<section class="task-group">
+  <h2 class="{{ 'overdue' if bucket == 'Overdue' }}">{{ bucket }} <span class="muted">({{ items|length }})</span></h2>
+  <ul class="task-list">
+    {% for t in items %}
+    <li class="task prio-{{ t.priority.value|lower }} status-{{ t.status.value|lower }}">
+      <div class="task-main">
+        <div class="task-title">{% if t.priority.value == 'High' %}<span class="badge badge-lost">High</span> {% endif %}{{ t.title }}</div>
+        <div class="task-meta muted">
+          {% if t.due_date %}Due {{ t.due_date.strftime('%a %d %b %Y') }} · {% endif %}
+          {% if view != 'mine' %}For {{ t.assigned_to.display_name }} · {% endif %}
+          {% if t.created_by_user_id != t.assigned_to_user_id %}From {{ t.created_by.display_name }} · {% endif %}
+          {% if t.opportunity %}<a href="{{ url_for('views.opportunity_detail', opp_id=t.opportunity_id) }}">{{ t.opportunity.account.name }}: {{ t.opportunity.solution_area.name }}</a> · {% endif %}
+          {% if t.status.value == 'Done' %}Done {{ t.completed_at.strftime('%d %b %Y %H:%M') }} UTC{% elif t.status.value == 'Cancelled' %}Cancelled{% else %}Set {{ t.created_at.strftime('%d %b %Y') }}{% endif %}
+        </div>
+        {% if t.details %}<div class="task-details">{{ t.details }}</div>{% endif %}
+      </div>
+      <div class="task-actions">
+        {% if t.status.value == 'Open' %}
+        <form method="post" action="{{ url_for('tasks.complete_task', task_id=t.id) }}">{{ action_form.hidden_tag() }}<button class="btn btn-small" type="submit">Done</button></form>
+        <a class="btn btn-secondary btn-small" href="{{ url_for('tasks.edit_task', task_id=t.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('tasks.cancel_task', task_id=t.id) }}">{{ action_form.hidden_tag() }}<button class="btn btn-secondary btn-small" type="submit">Cancel</button></form>
+        {% else %}
+        <form method="post" action="{{ url_for('tasks.reopen_task', task_id=t.id) }}">{{ action_form.hidden_tag() }}<button class="btn btn-secondary btn-small" type="submit">Reopen</button></form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

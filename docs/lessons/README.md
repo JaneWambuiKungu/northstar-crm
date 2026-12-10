@@ -12,8 +12,8 @@ your own Windows laptop. Read them in order: each one builds on the last.
 | 4 | [Access control: authentication, authorization, security testing](04-access-control.md) | Done |
 | 5 | [First Azure deploy: cloud, DevOps, CI/CD](05-azure-deploy.md) | Done (live deploy waits on CRAG IT) |
 | 6 | [Data entry screens: HTTP, forms, validation, UX](06-data-entry.md) | Done |
-| 7 | Account manager tasks: workflow design, CRM concepts | Next |
-| 8 | Management view: dashboards, KPIs, query design | |
+| 7 | [Account manager tasks: workflow design, CRM concepts](07-tasks.md) | Done |
+| 8 | Management view: dashboards, KPIs, query design | Next |
 | 9 | Reporting: data warehousing, Power BI, DAX | |
 | 10 | Go live: production operations, security, data protection | |
 | 11 | Handover: support, change management, presenting | |

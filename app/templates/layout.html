@@ -16,6 +16,10 @@
         <a href="{{ url_for('views.pipeline') }}" class="{{ 'active' if request.endpoint == 'views.pipeline' }}">Pipeline</a>
         <a href="{{ url_for('views.opportunities_list') }}" class="{{ 'active' if request.endpoint in ('views.opportunity_detail', 'views.opportunities_list', 'records.new_opportunity', 'records.edit_opportunity') }}">Opportunities</a>
         <a href="{{ url_for('records.accounts') }}" class="{{ 'active' if request.endpoint in ('records.accounts', 'records.account_detail') }}">Customers</a>
+        {% if current_user.is_authenticated and current_user.role.value != 'pending' and current_user.is_active %}
+        {% set open_n, overdue_n = my_task_counts() %}
+        <a href="{{ url_for('tasks.task_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('tasks.') }}">My tasks{% if open_n %} <span class="nav-count{{ ' nav-count-alert' if overdue_n }}" title="{{ open_n }} open{{ ', %d overdue' % overdue_n if overdue_n }}">{{ open_n }}</span>{% endif %}</a>
+        {% endif %}
         {% if current_user.is_authenticated and current_user.is_admin %}
         <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.endpoint == 'admin.users' }}">Admin · Users</a>
         {% endif %}

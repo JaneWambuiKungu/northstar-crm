@@ -21,7 +21,8 @@ Built in stages, each with a lesson in [docs/lessons](docs/lessons/README.md).
 | 4. Access control, admins, CSRF, hardened sign-in | Done |
 | 5. Azure infrastructure and CI/CD | Built and tested; first live deploy waits on CRAG IT's Entra app registration |
 | 6. Data entry: new/edit deals, planned activities, customers, merge, search, change history | Done |
-| 7 to 11. AM tasks, management view, reporting, go live, handover | Next |
+| 7. Tasks: my list, hand-outs, overdue, deal tasks, management view of all tasks | Done |
+| 8 to 11. Management view, reporting, go live, handover | Next |
 
 Every push runs the tests (unit, a role-by-route access matrix, migrations
 up/down/up on Postgres 16) and compiles the Azure template.

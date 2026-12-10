@@ -194,3 +194,26 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .inline-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
 .inline-plan textarea { grid-column: 1 / -1; }
 .inline-plan select, .inline-plan input, .inline-plan textarea { padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.85rem; }
+
+/* --- Stage 7: tasks ------------------------------------------------------- */
+.nav-count { display: inline-block; min-width: 1.3em; padding: 0 0.35em; margin-left: 0.3em; border-radius: 999px;
+  background: var(--border); color: var(--ink); font-size: 0.75rem; text-align: center; }
+.nav-count-alert { background: var(--lost); color: #fff; }
+.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); margin: 0.5rem 0 1rem; }
+.tabs a { padding: 0.5rem 0.9rem; color: var(--ink-soft); border-bottom: 2px solid transparent; }
+.tabs a.active { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.task-group h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
+.task-group h2.overdue { color: var(--lost); }
+.task-list { list-style: none; padding: 0; margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.task { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+.task:last-child { border-bottom: 0; }
+.task.prio-high { border-left: 3px solid var(--lost); }
+.task.status-done .task-title, .task.status-cancelled .task-title { text-decoration: line-through; color: var(--ink-soft); }
+.task-title { font-weight: 600; }
+.task-meta { font-size: 0.8rem; margin-top: 0.2rem; }
+.task-details { font-size: 0.85rem; margin-top: 0.35rem; white-space: pre-line; }
+.task-actions { display: flex; gap: 0.35rem; align-items: flex-start; flex-shrink: 0; }
+.task-actions form { display: inline; }
+.side-section .page-head h2 { margin: 0; }
+@media (max-width: 700px) { .task { flex-direction: column; } }
+.task-meta .overdue { color: var(--lost); font-weight: 700; }

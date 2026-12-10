@@ -76,6 +76,8 @@ ROUTES = {
     "log on ai deal":   ("POST", "/api/opportunities/{ai_deal}/activity", {"activity_type": "DEMOS"}),
     "move sec deal":    ("POST", "/api/opportunities/{sec_deal}/stage", {"new_deal_stage": "Focused"}),
     "admin screen":     ("GET",  "/admin/users", None),
+    "my tasks":         ("GET",  "/tasks", None),
+    "new task form":    ("GET",  "/tasks/new", None),
 }
 EXPECTED = {
     #                 bob  jane  mary  anne  pending  left(deactivated)
@@ -89,6 +91,8 @@ EXPECTED = {
     "log on ai deal": (201, DENIED, 201, 201, DENIED, REDIRECT_TO_LOGIN),
     "move sec deal":  (OK, DENIED, DENIED, DENIED, DENIED, REDIRECT_TO_LOGIN),
     "admin screen":   (OK, OK, DENIED, DENIED, DENIED, REDIRECT_TO_LOGIN),
+    "my tasks":       (OK, DENIED, OK, OK, DENIED, REDIRECT_TO_LOGIN),
+    "new task form":  (OK, DENIED, OK, OK, DENIED, REDIRECT_TO_LOGIN),
 }
 WHO = ["bob", "jane_admin", "mary", "anne", "pending", "left"]
 

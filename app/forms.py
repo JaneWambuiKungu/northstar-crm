@@ -14,7 +14,7 @@ from wtforms import (
 )
 from wtforms.validators import DataRequired, Length, NumberRange, Optional, ValidationError
 
-from app.models import DealStage, ActivityType
+from app.models import DealStage, ActivityType, TaskPriority
 
 QUARTERS = [("", "Not set"), ("Q1", "Q1"), ("Q2", "Q2"), ("Q3", "Q3"), ("Q4", "Q4")]
 LOGGABLE_ACTIVITIES = [(a.value, a.value) for a in ActivityType if a != ActivityType.STAGE_CHANGE]
@@ -65,3 +65,17 @@ class PlannedActivityForm(FlaskForm):
 
 class CompletePlannedForm(FlaskForm):
     notes = TextAreaField("What happened", validators=[Optional(), Length(max=2000)])
+
+
+class TaskForm(FlaskForm):
+    title = StringField("Task", validators=[DataRequired(message="Say what needs doing"), Length(max=255)],
+                        description='e.g. "Send revised quote to Equity"')
+    details = TextAreaField("Details", validators=[Optional(), Length(max=5000)])
+    assigned_to_user_id = SelectField("For", coerce=int)
+    priority = SelectField("Priority", choices=[(p.value, p.value) for p in TaskPriority],
+                           default=TaskPriority.NORMAL.value)
+    due_date = DateField("Due", validators=[Optional()])
+
+
+class TaskActionForm(FlaskForm):
+    """Empty form: carries only the CSRF token for Done/Reopen/Cancel buttons."""

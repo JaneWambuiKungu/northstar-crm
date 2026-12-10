@@ -9,7 +9,9 @@ single AccountManager row per real person (see migrations/seed_from_excel.py
 for the exact name-dedup mapping applied on import).
 """
 import enum
+import os
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
@@ -21,6 +23,15 @@ db = SQLAlchemy()
 def utcnow():
     """Timezone-aware replacement for the deprecated datetime.utcnow()."""
     return datetime.now(timezone.utc)
+
+
+# Times are stored in UTC. "Today" for due dates and overdue flags is the
+# office's date, so a task due today isn't overdue at 01:00 in Nairobi.
+LOCAL_TZ = ZoneInfo(os.environ.get("APP_TIMEZONE", "Africa/Nairobi"))
+
+
+def local_today():
+    return datetime.now(LOCAL_TZ).date()
 
 
 # ---------------------------------------------------------------------------
@@ -298,7 +309,7 @@ class PlannedActivity(db.Model):
         return self.completed_log_id is None and self.cancelled_at is None
 
     def is_overdue(self, today=None):
-        today = today or utcnow().date()
+        today = today or local_today()
         return self.is_open and self.planned_for < today
 
 
@@ -344,7 +355,7 @@ class Task(db.Model):
     account = db.relationship("Account", backref="tasks")
 
     def is_overdue(self, today=None):
-        today = today or utcnow().date()
+        today = today or local_today()
         return self.status == TaskStatus.OPEN and self.due_date is not None and self.due_date < today
 
 

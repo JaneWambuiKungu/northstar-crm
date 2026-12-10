@@ -88,12 +88,40 @@ def scoped_tasks(user):
     """Management sees every task. Everyone else sees tasks assigned to them
     or that they created (so an AM can follow up on what they handed out)."""
     query = Task.query
+    if not user.is_active or user.role == UserRole.PENDING:
+        return query.filter(False)
     if user.role == UserRole.MANAGEMENT:
         return query
-    if user.role == UserRole.PENDING:
-        return query.filter(False)
     return query.filter((Task.assigned_to_user_id == user.id) | (Task.created_by_user_id == user.id))
 
+
+
+def can_view_task(user, task):
+    """Same rule as scoped_tasks, for one task."""
+    if not user.is_active or user.role == UserRole.PENDING:
+        return False
+    if user.role == UserRole.MANAGEMENT:
+        return True
+    return user.id in (task.assigned_to_user_id, task.created_by_user_id)
+
+
+def require_can_view_task(user, task):
+    if not can_view_task(user, task):
+        abort(404)  # don't confirm that someone else's task exists
+
+
+def can_edit_task(user, task):
+    """Whoever can see a task can update it: the person doing it, the
+    person who handed it out, and management."""
+    return can_view_task(user, task)
+
+
+def can_be_assigned(user, task_opportunity=None):
+    """A task can go to any active, approved person. If it is about a deal,
+    that person must be able to see the deal, or the task would leak it."""
+    if not user.is_active or user.role == UserRole.PENDING:
+        return False
+    return task_opportunity is None or can_view_opportunity(user, task_opportunity)
 
 # --- Accounts ------------------------------------------------------------------
 

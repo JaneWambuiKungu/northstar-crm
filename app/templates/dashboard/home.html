@@ -11,6 +11,20 @@
   {% endfor %}
 </div>
 
+{% if current_user.role.value != 'pending' %}
+<div class="page-head"><h2>My tasks</h2><a href="{{ url_for('tasks.task_list') }}">All my tasks ({{ open_tasks }} open{{ ', %d overdue' % overdue_tasks if overdue_tasks }})</a></div>
+<ul class="task-list">
+  {% for t in my_tasks %}
+  <li class="task prio-{{ t.priority.value|lower }}"><div class="task-main">
+    <div class="task-title">{{ t.title }}</div>
+    <div class="task-meta muted">{% if t.due_date %}<span class="{{ 'overdue' if t.is_overdue() }}">Due {{ t.due_date.strftime('%a %d %b') }}</span>{% else %}No due date{% endif %}{% if t.opportunity %} · {{ t.opportunity.account.name }}{% endif %}</div>
+  </div></li>
+  {% else %}
+  <li class="task muted">No open tasks. <a href="{{ url_for('tasks.new_task') }}">Add one</a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
 <h2>Recent activity — who did what, exactly when</h2>
 <table>
   <thead>

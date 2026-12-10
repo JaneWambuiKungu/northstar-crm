@@ -6,9 +6,13 @@ filter underneath either way.
 from flask import Blueprint, render_template, abort, request
 from flask_login import login_required, current_user
 
-from app.models import db, Opportunity, DealStage, ActivityType, FieldChange, PlannedActivity, SolutionArea
-from app.rbac import scoped_opportunities, require_can_view, can_edit_opportunity, EDITING_ROLES
-from app.forms import PlannedActivityForm, CompletePlannedForm
+from sqlalchemy import case
+
+from app.models import (
+    db, Opportunity, DealStage, ActivityType, FieldChange, PlannedActivity, SolutionArea, Task, TaskStatus,
+)
+from app.rbac import scoped_opportunities, scoped_tasks, require_can_view, can_edit_opportunity, EDITING_ROLES
+from app.forms import PlannedActivityForm, CompletePlannedForm, TaskActionForm
 
 views_bp = Blueprint("views", __name__)
 
@@ -55,6 +59,8 @@ def opportunity_detail(opp_id):
     planned = (PlannedActivity.query.filter_by(opportunity_id=opp.id)
                .filter(PlannedActivity.completed_log_id.is_(None), PlannedActivity.cancelled_at.is_(None))
                .order_by(PlannedActivity.planned_for).all())
+    deal_tasks = (scoped_tasks(current_user).filter(Task.opportunity_id == opp.id)
+                  .order_by(case((Task.status == TaskStatus.OPEN, 0), else_=1), Task.due_date.is_(None), Task.due_date).limit(20).all())
     history = (FieldChange.query.filter_by(table_name="opportunity", record_id=opp.id)
                .order_by(FieldChange.changed_at.desc()).limit(50).all())
     return render_template(
@@ -68,4 +74,6 @@ def opportunity_detail(opp_id):
         history=history,
         plan_form=PlannedActivityForm(),
         done_form=CompletePlannedForm(),
+        deal_tasks=deal_tasks,
+        task_action_form=TaskActionForm(),
     )

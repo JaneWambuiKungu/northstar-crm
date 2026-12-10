@@ -30,7 +30,7 @@
   <tbody>
     {% for opp in opportunities %}
     <tr class="clickable" onclick="window.location='{{ url_for('views.opportunity_detail', opp_id=opp.id) }}'">
-      <td>{{ opp.account.name }}</td>
+      <td><a href="{{ url_for('views.opportunity_detail', opp_id=opp.id) }}">{{ opp.account.name }}</a></td>
       <td>{{ opp.solution_area.name }}</td>
       <td>{{ opp.account_manager_name }}</td>
       <td>
