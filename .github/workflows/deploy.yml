@@ -50,6 +50,10 @@ jobs:
           flask db downgrade base
           flask db upgrade
           flask db check
+      - name: Power BI reporting views match the app's access rules (Postgres 16)
+        env:
+          REPORTING_TEST_DATABASE_URL: postgresql://postgres:ci@localhost:5432/northstar
+        run: python -m pytest tests/test_reporting.py -q -rs
 
   infra:
     runs-on: ubuntu-latest

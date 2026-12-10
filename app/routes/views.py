@@ -30,17 +30,26 @@ def pipeline():
     return render_template("opportunities/pipeline.html", columns=columns, stages=list(DealStage))
 
 
+def filtered_opportunities(user, args):
+    """The deal list's filters, shared with its Excel export so the file
+    always matches the screen."""
+    query = scoped_opportunities(user)
+    stage = args.get("stage") or ""
+    area = args.get("area", type=int)
+    if stage in {s.value for s in DealStage}:
+        query = query.filter(Opportunity.deal_stage == DealStage(stage))
+    else:
+        stage = ""
+    if area:
+        query = query.filter(Opportunity.solution_area_id == area)
+    return query.order_by(Opportunity.updated_at.desc()), stage, area
+
+
 @views_bp.route("/opportunities")
 @login_required
 def opportunities_list():
-    query = scoped_opportunities(current_user)
-    stage = request.args.get("stage") or ""
-    area = request.args.get("area", type=int)
-    if stage in {s.value for s in DealStage}:
-        query = query.filter(Opportunity.deal_stage == DealStage(stage))
-    if area:
-        query = query.filter(Opportunity.solution_area_id == area)
-    opps = query.order_by(Opportunity.updated_at.desc()).all()
+    query, stage, area = filtered_opportunities(current_user, request.args)
+    opps = query.all()
     visible_areas = (SolutionArea.query
                      .filter(SolutionArea.id.in_(scoped_opportunities(current_user)
                                                  .with_entities(Opportunity.solution_area_id)))

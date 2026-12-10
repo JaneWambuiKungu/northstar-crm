@@ -80,6 +80,8 @@ ROUTES = {
     "new task form":    ("GET",  "/tasks/new", None),
     "team view":        ("GET",  "/team", None),
     "team activity":    ("GET",  "/team/activity", None),
+    "export deals":     ("GET",  "/export/opportunities.xlsx", None),
+    "export activity":  ("GET",  "/export/activity.xlsx", None),
 }
 EXPECTED = {
     #                 bob  jane  mary  anne  pending  left(deactivated)
@@ -97,6 +99,8 @@ EXPECTED = {
     "new task form":  (OK, DENIED, OK, OK, DENIED, REDIRECT_TO_LOGIN),
     "team view":      (OK, DENIED, DENIED, DENIED, DENIED, REDIRECT_TO_LOGIN),
     "team activity":  (OK, DENIED, DENIED, DENIED, DENIED, REDIRECT_TO_LOGIN),
+    "export deals":   (OK, DENIED, OK, OK, DENIED, REDIRECT_TO_LOGIN),
+    "export activity": (OK, DENIED, DENIED, DENIED, DENIED, REDIRECT_TO_LOGIN),
 }
 WHO = ["bob", "jane_admin", "mary", "anne", "pending", "left"]
 

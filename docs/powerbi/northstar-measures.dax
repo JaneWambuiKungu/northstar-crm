@@ -1,0 +1,88 @@
+// Northstar CRM: Power BI model, measures and security role.
+// Paste each block in Power BI Desktop as described in Lesson 9.
+// Tables come from the Postgres schema `reporting`: deal, activity,
+// planned_activity, task, user_deal_access.
+
+// ---------------------------------------------------------------------------
+// 1. Date table (Modeling > New table). Mark it as a date table on [Date].
+// ---------------------------------------------------------------------------
+Date =
+VAR FirstDay = DATE ( 2025, 1, 1 )
+VAR LastDay = DATE ( YEAR ( TODAY () ) + 1, 12, 31 )
+RETURN
+    ADDCOLUMNS (
+        CALENDAR ( FirstDay, LastDay ),
+        "Year", YEAR ( [Date] ),
+        "Month", FORMAT ( [Date], "mmm yyyy" ),
+        "Month number", YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
+        "Quarter", "Q" & QUARTER ( [Date] ) & " " & YEAR ( [Date] ),
+        "Week starting", [Date] - WEEKDAY ( [Date], 2 ) + 1
+    )
+
+// Relationships (Model view), all single direction unless stated:
+//   Date[Date]          1 -> *  activity[completed_date]
+//   deal[deal_id]       1 -> *  activity[deal_id]
+//   deal[deal_id]       1 -> *  planned_activity[deal_id]
+//   deal[deal_id]       1 -> *  task[deal_id]
+//   deal[deal_id]       1 -> *  user_deal_access[deal_id]
+//       Cross filter direction: Both, and tick
+//       "Apply security filter in both directions" (needed for the role below).
+// In the Month column, set "Sort by column" = Month number.
+
+// ---------------------------------------------------------------------------
+// 2. Measures (select the deal table, then New measure for each)
+// ---------------------------------------------------------------------------
+Deals = COUNTROWS ( deal )
+
+Open Deals = CALCULATE ( [Deals], deal[is_open] = TRUE () )
+
+Open Pipeline USD = CALCULATE ( SUM ( deal[revenue] ), deal[is_open] = TRUE () )
+
+Won Revenue USD = CALCULATE ( SUM ( deal[revenue] ), deal[deal_stage] = "Closed-Won" )
+
+Win Rate =
+DIVIDE (
+    CALCULATE ( [Deals], deal[deal_stage] = "Closed-Won" ),
+    CALCULATE ( [Deals], deal[deal_stage] IN { "Closed-Won", "Closed Lost" } )
+)
+
+Activities Done = CALCULATE ( COUNTROWS ( activity ), activity[is_work] = TRUE () )
+
+TORs Done = CALCULATE ( [Activities Done], activity[activity] = "TOR" )
+
+Meetings Done = CALCULATE ( [Activities Done], activity[activity] = "Meeting" )
+
+Demos Done = CALCULATE ( [Activities Done], activity[activity] = "Demo" )
+
+Activities Last 30 Days =
+CALCULATE ( [Activities Done], DATESINPERIOD ( 'Date'[Date], TODAY (), -30, DAY ) )
+
+Last Activity = CALCULATE ( MAX ( activity[completed_at] ), activity[is_work] = TRUE () )
+
+Days Since Last Activity =
+VAR LastOne = [Last Activity]
+RETURN IF ( NOT ISBLANK ( LastOne ), DATEDIFF ( LastOne, TODAY (), DAY ) )
+
+Overdue Plans =
+CALCULATE (
+    COUNTROWS ( planned_activity ),
+    planned_activity[status] = "Open",
+    planned_activity[planned_for] < TODAY ()
+)
+
+Open Tasks = CALCULATE ( COUNTROWS ( task ), task[status] = "Open" )
+
+Overdue Tasks =
+CALCULATE ( [Open Tasks], task[due_date] < TODAY () )
+
+// ---------------------------------------------------------------------------
+// 3. Row-level security (Modeling > Manage roles > New role "Northstar access")
+//    Table: user_deal_access, filter expression:
+// ---------------------------------------------------------------------------
+[email] = LOWER ( USERPRINCIPALNAME () )
+
+// Everyone who opens the report gets exactly the deals Northstar shows them:
+// management all, specialists their areas, AMs their own deals.
+// After publishing: dataset > Security > add people or a group to the role.
+// Workspace Admins, Members and Contributors are NOT filtered by RLS:
+// give report readers the Viewer role or share the app/report only.

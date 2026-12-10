@@ -16,6 +16,7 @@
       </select>
       <button class="btn btn-secondary" type="submit">Filter</button>
     </form>
+    <a class="btn btn-secondary" href="{{ url_for('export.opportunities', stage=stage or None, area=area or None) }}" download>Export to Excel</a>
     {% if can_add %}<a class="btn" href="{{ url_for('records.new_opportunity') }}">New deal</a>{% endif %}
   </div>
 </div>

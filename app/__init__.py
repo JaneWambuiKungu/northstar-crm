@@ -69,6 +69,9 @@ def create_app(config_overrides=None):
     from app.routes.team import team_bp
     app.register_blueprint(team_bp)
 
+    from app.routes.export import export_bp
+    app.register_blueprint(export_bp)
+
     @app.template_filter("local")
     def _local_time(value, fmt="%d %b %Y %H:%M"):
         """Show a stored UTC time in the office's time zone."""
@@ -91,6 +94,9 @@ def create_app(config_overrides=None):
 
     from app.routes.admin import grant_admin_command
     app.cli.add_command(grant_admin_command)
+
+    from app.reporting_cli import reporting_reader_command
+    app.cli.add_command(reporting_reader_command)
 
     if not app.config["IS_PRODUCTION"]:
         from app.sql_cli import sql_command

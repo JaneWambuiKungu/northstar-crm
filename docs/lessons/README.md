@@ -14,6 +14,6 @@ your own Windows laptop. Read them in order: each one builds on the last.
 | 6 | [Data entry screens: HTTP, forms, validation, UX](06-data-entry.md) | Done |
 | 7 | [Account manager tasks: workflow design, CRM concepts](07-tasks.md) | Done |
 | 8 | [Management view: dashboards, KPIs, query design](08-management-view.md) | Done |
-| 9 | Reporting: data warehousing, Power BI, DAX | Next |
-| 10 | Go live: production operations, security, data protection | |
+| 9 | [Reporting: Excel export, data warehousing, Power BI, DAX](09-reporting.md) | Done (Power BI steps need the Azure deploy) |
+| 10 | Go live: production operations, security, data protection | Next |
 | 11 | Handover: support, change management, presenting | |

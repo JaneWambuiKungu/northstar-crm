@@ -19,6 +19,7 @@
   <label>From <input type="date" name="from" value="{{ start or '' }}"></label>
   <label>To <input type="date" name="to" value="{{ end or '' }}"></label>
   <button class="btn btn-secondary" type="submit">Show</button>
+  <a class="btn btn-secondary" href="{{ url_for('export.activity', **request.args.to_dict()) }}" download>Export to Excel</a>
 </form>
 <p class="hint">{{ total }} activit{{ 'y' if total == 1 else 'ies' }}{% if total > entries|length %}, showing the latest {{ entries|length }}{% endif %}. Dates are Nairobi time.</p>
 <div class="table-scroll">

@@ -167,33 +167,38 @@ def specialist(specialist_id):
                            today=local_today())
 
 
-@team_bp.route("/team/activity")
-@login_required
-def activity():
-    """Every logged activity, filterable: "which demos happened in November?"."""
-    require_management()
-    atype = request.args.get("type") or None
-    spec_id = request.args.get("specialist", type=int)
+def activity_filters(args):
+    """Parse the activity-feed filters (shared by the screen and its Excel
+    export). Bad input is a 400, not a crash."""
+    atype = args.get("type") or None
+    spec_id = args.get("specialist", type=int)
     try:
-        start = datetime.strptime(request.args["from"], "%Y-%m-%d").date() if request.args.get("from") else None
-        end = datetime.strptime(request.args["to"], "%Y-%m-%d").date() if request.args.get("to") else None
+        start = datetime.strptime(args["from"], "%Y-%m-%d").date() if args.get("from") else None
+        end = datetime.strptime(args["to"], "%Y-%m-%d").date() if args.get("to") else None
+        atype_enum = ActivityType(atype) if atype else None
     except ValueError:
         abort(400)
 
     query = ActivityLog.query.join(Opportunity)
-    if atype:
-        try:
-            query = query.filter(ActivityLog.activity_type == ActivityType(atype))
-        except ValueError:
-            abort(400)
+    if atype_enum:
+        query = query.filter(ActivityLog.activity_type == atype_enum)
     if spec_id:
         query = query.filter(Opportunity.specialist_id == spec_id)
     if start:
         query = query.filter(ActivityLog.completed_at >= _utc_start_of_local_day(start))
     if end:
         query = query.filter(ActivityLog.completed_at < _utc_start_of_local_day(end + timedelta(days=1)))
+    return query.order_by(ActivityLog.completed_at.desc()), dict(
+        atype=atype, spec_id=spec_id, start=start, end=end)
+
+
+@team_bp.route("/team/activity")
+@login_required
+def activity():
+    """Every logged activity, filterable: "which demos happened in November?"."""
+    require_management()
+    query, f = activity_filters(request.args)
     total = query.count()
-    entries = query.order_by(ActivityLog.completed_at.desc()).limit(500).all()
+    entries = query.limit(500).all()
     return render_template("team/activity.html", entries=entries, total=total, types=list(ActivityType),
-                           specialists=Specialist.query.order_by(Specialist.full_name).all(),
-                           atype=atype, spec_id=spec_id, start=start, end=end)
+                           specialists=Specialist.query.order_by(Specialist.full_name).all(), **f)
