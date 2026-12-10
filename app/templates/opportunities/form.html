@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import field, flashes %}
+{% block title %}{{ 'Edit deal' if opportunity else 'New deal' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit deal: ' ~ opportunity.account.name if opportunity else 'New deal' }}</h1>
+{{ flashes() }}
+<form method="post" class="record-form" novalidate>
+  {{ form.hidden_tag() }}
+  <fieldset>
+    <legend>Who and where</legend>
+    <div class="form-grid">
+      {{ field(form.account_name, list="account-names", autocomplete="off", wide=True) }}
+      <datalist id="account-names">{% for n in accounts %}<option value="{{ n }}">{% endfor %}</datalist>
+      {{ field(form.solution_area_id) }}
+      {{ field(form.specialist_id) }}
+      {{ field(form.account_manager_id) }}
+      {{ field(form.target_stream_id) }}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Deal</legend>
+    <div class="form-grid">
+      {{ field(form.deal_stage) }}
+      {{ field(form.expected_close, type="date") }}
+      {{ field(form.quarter) }}
+      {{ field(form.revenue, type="number", step="0.01", min="0", inputmode="decimal") }}
+      {{ field(form.profit, type="number", step="0.01", inputmode="decimal") }}
+      {{ field(form.quantity_raw) }}
+      {{ field(form.products, wide=True) }}
+      {{ field(form.description, rows=3, wide=True) }}
+      {{ field(form.use_cases, rows=3, wide=True) }}
+    </div>
+  </fieldset>
+  <p class="hint">Amounts are in {{ config.CURRENCY }}. Changing the stage here is recorded in the deal's timeline, like dragging it on the pipeline board.</p>
+  <div class="form-actions">
+    <a class="btn btn-secondary" href="{{ url_for('views.opportunity_detail', opp_id=opportunity.id) if opportunity else url_for('views.opportunities_list') }}">Cancel</a>
+    <button type="submit" class="btn">{{ 'Save changes' if opportunity else 'Create deal' }}</button>
+  </div>
+</form>
+{% endblock %}

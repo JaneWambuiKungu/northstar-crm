@@ -1,0 +1,19 @@
+{% macro field(f, wide=False) %}
+<div class="form-field{{ ' wide' if wide }}{{ ' has-error' if f.errors }}">
+  {{ f.label }}
+  {{ f(**kwargs) }}
+  {% if f.description %}<div class="hint">{{ f.description }}</div>{% endif %}
+  {% for e in f.errors %}<div class="error">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro stage_badge(stage) %}
+{% set badge = {'Pipeline': 'badge-pipeline', 'Focused': 'badge-focused', 'Closed-Won': 'badge-won', 'Closed': 'badge-closed', 'Closed Lost': 'badge-lost'} %}
+<span class="badge {{ badge.get(stage.value, 'badge-pipeline') }}">{{ stage.value }}</span>
+{% endmacro %}
+
+{% macro money(v) %}{{ '{:,.0f}'.format(v) if v is not none else '—' }}{% endmacro %}
+
+{% macro flashes() %}
+{% with messages = get_flashed_messages() %}{% for m in messages %}<div class="notice" role="status">{{ m }}</div>{% endfor %}{% endwith %}
+{% endmacro %}

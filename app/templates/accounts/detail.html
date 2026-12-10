@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import stage_badge, money, flashes %}
+{% block title %}{{ account.name }}{% endblock %}
+{% block content %}
+<div class="record-header">
+  <div>
+    <div class="title">{{ account.name }}</div>
+    <div class="sub">{{ deals|length }} deal{{ 's' if deals|length != 1 }} you can see
+      {% set others = (account.raw_aliases or [])|reject('equalto', account.name)|list %}
+      {% if others %} · also written as {{ others|join(', ') }}{% endif %}</div>
+  </div>
+  {% if can_add %}<a class="btn" href="{{ url_for('records.new_opportunity', account=account.name) }}">New deal for this customer</a>{% endif %}
+</div>
+{{ flashes() }}
+<table>
+  <thead><tr><th>Area</th><th>Specialist</th><th>Account manager</th><th>Stage</th><th class="num">Revenue ({{ config.CURRENCY }})</th><th>Expected close</th></tr></thead>
+  <tbody>
+    {% for opp in deals %}
+    <tr class="clickable" onclick="window.location='{{ url_for('views.opportunity_detail', opp_id=opp.id) }}'">
+      <td><a href="{{ url_for('views.opportunity_detail', opp_id=opp.id) }}">{{ opp.solution_area.name }}</a></td>
+      <td>{{ opp.specialist.full_name }}</td>
+      <td>{{ opp.account_manager_name }}</td>
+      <td>{{ stage_badge(opp.deal_stage) }}</td>
+      <td class="num">{{ money(opp.revenue) }}</td>
+      <td>{{ opp.expected_close.strftime('%d %b %Y') if opp.expected_close else '—' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="empty">No deals you can see</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if can_manage %}
+<div class="manage-panels">
+  <form method="post" action="{{ url_for('records.rename_account', account_id=account.id) }}" class="panel">
+    <h2>Rename</h2>
+    {{ rename_form.hidden_tag() }}
+    {{ rename_form.name(aria_label="New name") }}
+    <button class="btn btn-secondary" type="submit">Rename</button>
+    <p class="hint">The old name is kept as another spelling.</p>
+  </form>
+  <form method="post" action="{{ url_for('records.merge_account', account_id=account.id) }}" class="panel"
+        onsubmit="return confirm('Move every deal from {{ account.name }} into the chosen customer and remove this duplicate?')">
+    <h2>Merge duplicate</h2>
+    {{ merge_form.hidden_tag() }}
+    {{ merge_form.merge_into_id(aria_label="Merge into") }}
+    <button class="btn btn-secondary" type="submit">Merge into</button>
+    <p class="hint">Use when this is the same company as another customer. Every move is recorded in the history.</p>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

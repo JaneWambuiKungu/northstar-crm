@@ -1,12 +1,30 @@
 {% extends "layout.html" %}
 {% block title %}Opportunities{% endblock %}
 {% block content %}
-<h1>Opportunities</h1>
+{% from "_macros.html" import flashes %}
+<div class="page-head">
+  <h1>Opportunities <span class="muted">({{ opportunities|length }})</span></h1>
+  <div class="filter-bar">
+    <form method="get" class="filter-bar">
+      <select name="stage" aria-label="Filter by stage">
+        <option value="">All stages</option>
+        {% for s in stages %}<option value="{{ s.value }}" {{ 'selected' if stage == s.value }}>{{ s.value }}</option>{% endfor %}
+      </select>
+      <select name="area" aria-label="Filter by solution area">
+        <option value="">All areas</option>
+        {% for a in areas %}<option value="{{ a.id }}" {{ 'selected' if area == a.id }}>{{ a.name }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-secondary" type="submit">Filter</button>
+    </form>
+    {% if can_add %}<a class="btn" href="{{ url_for('records.new_opportunity') }}">New deal</a>{% endif %}
+  </div>
+</div>
+{{ flashes() }}
 <table>
   <thead>
     <tr>
       <th>Account</th><th>Solution Area</th><th>Account Manager</th><th>Stage</th>
-      <th>Current Activity</th><th>Revenue (KES)</th><th>Expected Close</th>
+      <th>Current Activity</th><th>Revenue ({{ config.CURRENCY }})</th><th>Expected Close</th>
     </tr>
   </thead>
   <tbody>

@@ -209,6 +209,9 @@ class Opportunity(db.Model):
     # activity_log, which does.
     legacy_activity_count = db.Column(db.Integer, nullable=True)
 
+    # Who created the deal in the app. NULL for deals imported from the workbook.
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey("app_user.id"), nullable=True)
+
     # Where this row came from in the workbook, so any figure can be traced
     # back to the exact Excel cell during reconciliation. NULL for deals
     # created in the app.
@@ -223,6 +226,7 @@ class Opportunity(db.Model):
     account = db.relationship("Account", backref="opportunities")
     solution_area = db.relationship("SolutionArea", backref="opportunities")
     target_stream = db.relationship("TargetStream", backref="opportunities")
+    created_by = db.relationship("User", foreign_keys=[created_by_user_id])
 
     @property
     def account_manager_name(self):

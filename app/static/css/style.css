@@ -158,3 +158,39 @@ tr.inactive td { opacity: 0.5; }
 .inline-form label { display: flex; flex-direction: column; font-size: 0.8rem; gap: 0.25rem; }
 .table-scroll { overflow-x: auto; }
 .table-scroll button { white-space: nowrap; }
+
+/* Stage 6: forms, customers, search */
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.filter-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.filter-bar input, .filter-bar select { padding: 0.4rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.85rem; }
+.record-form { max-width: 900px; }
+.record-form fieldset { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 0.75rem 1.25rem 1.25rem; margin: 0 0 1rem; }
+.record-form legend { font-weight: 700; font-size: 0.9rem; padding: 0 0.35rem; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.9rem 1.25rem; }
+.form-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.form-field.wide { grid-column: 1 / -1; }
+.form-field label { font-size: 0.78rem; color: var(--ink-soft); font-weight: 600; }
+.form-field input, .form-field select, .form-field textarea { padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.9rem; background: #fff; }
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.form-field.has-error input, .form-field.has-error select, .form-field.has-error textarea { border-color: var(--lost); }
+.form-field .error { color: var(--lost); font-size: 0.78rem; }
+.hint { color: var(--ink-soft); font-size: 0.76rem; }
+.form-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+a.btn { display: inline-block; text-decoration: none; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.manage-panels { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 0.5rem; }
+.panel h2 { margin: 0; font-size: 0.95rem; }
+.panel input, .panel select { padding: 0.45rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.plain-list { list-style: none; padding: 0; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+.side-section { margin-top: 1.25rem; }
+.planned { list-style: none; padding: 0; margin: 0; }
+.planned li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; align-items: center; }
+.planned .overdue { color: var(--lost); font-weight: 700; }
+.planned form { display: inline; }
+.btn-small { padding: 0.25rem 0.55rem; font-size: 0.75rem; }
+.history { font-size: 0.8rem; }
+.history td { padding: 0.35rem 0.5rem; }
+.inline-plan { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
+.inline-plan textarea { grid-column: 1 / -1; }
+.inline-plan select, .inline-plan input, .inline-plan textarea { padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.85rem; }

@@ -16,7 +16,7 @@ Never filter in the template or in JS; filter in the query.
 """
 from flask import abort
 
-from app.models import Opportunity, Task, UserRole
+from app.models import Account, Opportunity, Task, UserRole
 
 
 def scoped_opportunities(user):
@@ -93,3 +93,21 @@ def scoped_tasks(user):
     if user.role == UserRole.PENDING:
         return query.filter(False)
     return query.filter((Task.assigned_to_user_id == user.id) | (Task.created_by_user_id == user.id))
+
+
+# --- Accounts ------------------------------------------------------------------
+
+def scoped_accounts(user):
+    """Management sees every customer. Everyone else sees the customers that
+    have at least one deal they can see, so Mary never learns that a
+    customer exists only on Ted's Security list."""
+    if user.role == UserRole.MANAGEMENT:
+        return Account.query
+    visible = scoped_opportunities(user).with_entities(Opportunity.account_id)
+    return Account.query.filter(Account.id.in_(visible))
+
+
+def can_manage_accounts(user):
+    """Renaming and merging customers changes what everyone sees, so it is
+    kept to management."""
+    return bool(user.is_active) and user.role == UserRole.MANAGEMENT

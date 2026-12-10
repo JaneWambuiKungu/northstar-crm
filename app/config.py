@@ -50,6 +50,11 @@ class Config:
     DEV_LOGIN_ENABLED = os.environ.get("DEV_LOGIN_ENABLED", "false").lower() == "true"
     IS_PRODUCTION = os.environ.get("FLASK_ENV", "development") == "production"
 
+    # --- Money ----------------------------------------------------------------
+    # Every money cell in the source workbook is formatted "$"#,##0.00, and
+    # its Summary tab prints totals in $, so amounts are US dollars.
+    CURRENCY = os.environ.get("CURRENCY", "USD")
+
     # --- Excel export ----------------------------------------------------
     EXCEL_EXPORT_DIR = os.environ.get("EXCEL_EXPORT_DIR", "/tmp/northstar_exports")
 

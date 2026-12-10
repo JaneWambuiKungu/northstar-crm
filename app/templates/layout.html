@@ -14,7 +14,8 @@
       <nav>
         <a href="{{ url_for('dashboard.home') }}" class="{{ 'active' if request.endpoint == 'dashboard.home' }}">Dashboard</a>
         <a href="{{ url_for('views.pipeline') }}" class="{{ 'active' if request.endpoint == 'views.pipeline' }}">Pipeline</a>
-        <a href="{{ url_for('views.opportunities_list') }}" class="{{ 'active' if request.endpoint == 'views.opportunity_detail' or request.endpoint == 'views.opportunities_list' }}">Opportunities</a>
+        <a href="{{ url_for('views.opportunities_list') }}" class="{{ 'active' if request.endpoint in ('views.opportunity_detail', 'views.opportunities_list', 'records.new_opportunity', 'records.edit_opportunity') }}">Opportunities</a>
+        <a href="{{ url_for('records.accounts') }}" class="{{ 'active' if request.endpoint in ('records.accounts', 'records.account_detail') }}">Customers</a>
         {% if current_user.is_authenticated and current_user.is_admin %}
         <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.endpoint == 'admin.users' }}">Admin · Users</a>
         {% endif %}
@@ -25,7 +26,9 @@
     </aside>
     <div class="main">
       <div class="topbar">
-        <input class="search" type="text" placeholder="Search accounts, opportunities..." disabled title="Search coming soon">
+        <form action="{{ url_for('records.search') }}" method="get" role="search">
+          <input class="search" type="search" name="q" value="{{ request.args.get('q', '') if request.endpoint == 'records.search' else '' }}" placeholder="Search customers, deals, products..." aria-label="Search">
+        </form>
         <div class="user">{% if current_user.is_authenticated %}{{ current_user.display_name }}{% else %}Not signed in{% endif %}</div>
       </div>
       <div class="content">

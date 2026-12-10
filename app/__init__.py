@@ -60,6 +60,9 @@ def create_app(config_overrides=None):
     app.register_blueprint(views_bp)
     app.register_blueprint(admin_bp)
 
+    from app.routes.records import records_bp
+    app.register_blueprint(records_bp)
+
     from app.health import health_bp
     app.register_blueprint(health_bp)
 

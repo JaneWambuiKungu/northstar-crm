@@ -5,7 +5,7 @@
 
 <div class="cards">
   <div class="card"><div class="num">{{ opportunities|length }}</div><div class="label">Opportunities (your scope)</div></div>
-  <div class="card"><div class="num">KES {{ '{:,.0f}'.format(total_revenue) }}</div><div class="label">Revenue (your scope)</div></div>
+  <div class="card"><div class="num">{{ config.CURRENCY }} {{ '{:,.0f}'.format(total_revenue) }}</div><div class="label">Revenue (your scope)</div></div>
   {% for stage, count in by_stage.items() %}
   <div class="card"><div class="num">{{ count }}</div><div class="label">{{ stage }}</div></div>
   {% endfor %}

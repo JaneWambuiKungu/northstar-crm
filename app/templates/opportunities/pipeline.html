@@ -11,7 +11,7 @@
       <div class="acct">{{ opp.account.name }}</div>
       <div class="meta">{{ opp.solution_area.name }} · {{ opp.account_manager_name }}</div>
       <div class="meta">{{ opp.current_activity.value if opp.current_activity else 'No activity logged' }}</div>
-      {% if opp.revenue %}<div class="rev">KES {{ '{:,.0f}'.format(opp.revenue) }}</div>{% endif %}
+      {% if opp.revenue %}<div class="rev">{{ config.CURRENCY }} {{ '{:,.0f}'.format(opp.revenue) }}</div>{% endif %}
     </div>
     {% else %}
     <div class="empty">No opportunities</div>

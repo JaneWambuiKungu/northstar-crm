@@ -21,6 +21,7 @@ from datetime import datetime, date
 import openpyxl
 
 from app import create_app
+from app.naming import account_key
 from app.models import (
     db, SolutionArea, TargetStream, Specialist, SpecialistSolutionArea,
     AccountManager, Account, Opportunity, DealStage, ActivityType,
@@ -140,15 +141,6 @@ def split_quantity(value):
 
 
 LEGACY_ACTIVITY_OUTLIER = 100  # one deal with more activities than this is almost certainly a typo
-
-
-def account_key(name):
-    """Two spellings are the same account when they differ only in letter
-    case, spacing or punctuation: "KENYA AIRWAYS" = "kenya Airways",
-    "Kenswitch ltd." = "Kenswitch ltd". Anything fuzzier ("Equity Bank" vs
-    "EQUITY LIMITED") is NOT merged here; a person confirms it in
-    data/account_aliases.csv."""
-    return re.sub(r"[^a-z0-9]+", " ", str(name).casefold()).strip()
 
 
 def load_account_aliases(path):

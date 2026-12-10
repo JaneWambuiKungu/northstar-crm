@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% from "_macros.html" import flashes %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Customers</h1>
+  <form method="get" class="filter-bar">
+    <input type="search" name="q" value="{{ q }}" placeholder="Filter by name" aria-label="Filter customers by name">
+    <button class="btn btn-secondary" type="submit">Filter</button>
+  </form>
+</div>
+{{ flashes() }}
+<table>
+  <thead><tr><th>Customer</th><th class="num">Deals you can see</th><th>Other spellings</th></tr></thead>
+  <tbody>
+    {% for account, n in rows %}
+    <tr class="clickable" onclick="window.location='{{ url_for('records.account_detail', account_id=account.id) }}'">
+      <td><a href="{{ url_for('records.account_detail', account_id=account.id) }}">{{ account.name }}</a></td>
+      <td class="num">{{ n }}</td>
+      <td class="muted">{{ (account.raw_aliases or [])|reject('equalto', account.name)|join(', ') }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3" class="empty">No customers match</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
