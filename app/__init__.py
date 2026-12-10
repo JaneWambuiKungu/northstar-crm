@@ -19,6 +19,7 @@ def create_app():
         )
 
     db.init_app(app)
+    from app import audit as _audit  # noqa: F401  registers the automatic change-history hook
     migrate.init_app(app, db)
     login_manager.init_app(app)
     login_manager.login_view = "auth.login"
@@ -38,6 +39,10 @@ def create_app():
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(views_bp)
     app.register_blueprint(admin_bp)
+
+    if not app.config["IS_PRODUCTION"]:
+        from app.sql_cli import sql_command
+        app.cli.add_command(sql_command)
 
     if app.config["DEV_LOGIN_ENABLED"]:
         from app.dev_auth import dev_auth_bp, create_dev_users

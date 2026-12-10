@@ -150,7 +150,7 @@ the starting point is healthy.
 python -m pytest tests -v
 ```
 
-You should see **8 passed**. Read `tests/test_rbac.py`: each test builds a
+You should see every test pass (8 when this lesson was written; the number grows each stage). Read `tests/test_rbac.py`: each test builds a
 tiny fake world (one AI deal, one Security deal, Mary, Ted, an AM, Bob) and
 proves Mary cannot see Ted's deal. `tests/test_dev_auth.py` proves the
 local sign-in page from Part 7 can never be switched on in production.

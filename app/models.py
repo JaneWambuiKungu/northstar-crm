@@ -229,3 +229,115 @@ class ActivityLog(db.Model):
         # later (TOR done twice on a re-opened deal is legitimate).
         UniqueConstraint("opportunity_id", "activity_type", "completed_at", name="uq_activity_event"),
     )
+
+
+# ---------------------------------------------------------------------------
+# Stage 2: planned work, account-manager tasks, and full change history
+# ---------------------------------------------------------------------------
+
+class PlannedActivity(db.Model):
+    """Work that is scheduled but not done yet: "TOR with KCB due 15 Jan".
+
+    ActivityLog answers "what happened, when, by whom" and is never edited.
+    This table answers "what is coming up, and is it late?". When the work
+    is done, an ActivityLog row is written and linked here through
+    completed_log_id, so management can compare planned vs actual dates.
+    """
+    __tablename__ = "planned_activity"
+
+    id = db.Column(db.Integer, primary_key=True)
+    opportunity_id = db.Column(db.Integer, db.ForeignKey("opportunity.id"), nullable=False, index=True)
+    activity_type = db.Column(db.Enum(ActivityType), nullable=False)
+    planned_for = db.Column(db.Date, nullable=False, index=True)
+    owner_user_id = db.Column(db.Integer, db.ForeignKey("app_user.id"), nullable=False)
+    notes = db.Column(db.Text, nullable=True)
+
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey("app_user.id"), nullable=False)
+    completed_log_id = db.Column(db.Integer, db.ForeignKey("activity_log.id"), nullable=True, unique=True)
+    cancelled_at = db.Column(db.DateTime, nullable=True)
+
+    opportunity = db.relationship("Opportunity", backref="planned_activities")
+    owner = db.relationship("User", foreign_keys=[owner_user_id])
+    created_by = db.relationship("User", foreign_keys=[created_by_user_id])
+    completed_log = db.relationship("ActivityLog")
+
+    @property
+    def is_open(self):
+        return self.completed_log_id is None and self.cancelled_at is None
+
+    def is_overdue(self, today=None):
+        today = today or utcnow().date()
+        return self.is_open and self.planned_for < today
+
+
+class TaskStatus(str, enum.Enum):
+    OPEN = "Open"
+    DONE = "Done"
+    CANCELLED = "Cancelled"
+
+
+class TaskPriority(str, enum.Enum):
+    LOW = "Low"
+    NORMAL = "Normal"
+    HIGH = "High"
+
+
+class Task(db.Model):
+    """A to-do item for one person, usually an account manager:
+    "Send revised quote to Equity", "Chase PO from Safaricom".
+
+    A task can be tied to a deal, to an account, or to neither (a personal
+    reminder). Who can see a task is decided in app/rbac.py, like deals.
+    """
+    __tablename__ = "task"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False)
+    details = db.Column(db.Text, nullable=True)
+    status = db.Column(db.Enum(TaskStatus), nullable=False, default=TaskStatus.OPEN)
+    priority = db.Column(db.Enum(TaskPriority), nullable=False, default=TaskPriority.NORMAL)
+    due_date = db.Column(db.Date, nullable=True, index=True)
+
+    assigned_to_user_id = db.Column(db.Integer, db.ForeignKey("app_user.id"), nullable=False, index=True)
+    opportunity_id = db.Column(db.Integer, db.ForeignKey("opportunity.id"), nullable=True)
+    account_id = db.Column(db.Integer, db.ForeignKey("account.id"), nullable=True)
+
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey("app_user.id"), nullable=False)
+    completed_at = db.Column(db.DateTime, nullable=True)
+
+    assigned_to = db.relationship("User", foreign_keys=[assigned_to_user_id])
+    created_by = db.relationship("User", foreign_keys=[created_by_user_id])
+    opportunity = db.relationship("Opportunity", backref="tasks")
+    account = db.relationship("Account", backref="tasks")
+
+    def is_overdue(self, today=None):
+        today = today or utcnow().date()
+        return self.status == TaskStatus.OPEN and self.due_date is not None and self.due_date < today
+
+
+class FieldChange(db.Model):
+    """One row per field whose value changed: the "who changed the revenue
+    from 2M to 5M, and when" history that Excel could never give.
+
+    Rows are written automatically by app/audit.py whenever a tracked
+    record is saved, so no screen can forget to record a change.
+    """
+    __tablename__ = "field_change"
+
+    id = db.Column(db.Integer, primary_key=True)
+    table_name = db.Column(db.String(64), nullable=False)
+    record_id = db.Column(db.Integer, nullable=False)
+    field_name = db.Column(db.String(64), nullable=False)
+    old_value = db.Column(db.Text, nullable=True)
+    new_value = db.Column(db.Text, nullable=True)
+    changed_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    # NULL means the system made the change (for example the workbook import).
+    changed_by_user_id = db.Column(db.Integer, db.ForeignKey("app_user.id"), nullable=True)
+
+    changed_by = db.relationship("User")
+
+    __table_args__ = (
+        db.Index("ix_field_change_record", "table_name", "record_id", "changed_at"),
+    )
