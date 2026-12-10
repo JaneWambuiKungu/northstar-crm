@@ -130,6 +130,8 @@ def create_app(config_overrides=None):
         from app.dev_auth import dev_auth_bp, create_dev_users
         app.register_blueprint(dev_auth_bp)
         app.cli.add_command(create_dev_users)
+        from app.demo_data import demo_data_command
+        app.cli.add_command(demo_data_command)
         login_manager.login_view = "dev_auth.login"
 
     return app

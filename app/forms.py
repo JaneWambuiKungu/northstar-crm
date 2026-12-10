@@ -17,7 +17,7 @@ from wtforms.validators import DataRequired, Length, NumberRange, Optional, Vali
 from app.models import DealStage, ActivityType, TaskPriority
 
 QUARTERS = [("", "Not set"), ("Q1", "Q1"), ("Q2", "Q2"), ("Q3", "Q3"), ("Q4", "Q4")]
-LOGGABLE_ACTIVITIES = [(a.value, a.value) for a in ActivityType if a != ActivityType.STAGE_CHANGE]
+LOGGABLE_ACTIVITIES = [(a.value, a.label) for a in ActivityType if a != ActivityType.STAGE_CHANGE]
 
 
 def _int_or_none(value):

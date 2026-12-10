@@ -10,7 +10,7 @@
     <div class="board-card" draggable="true" data-id="{{ opp.id }}" data-href="{{ url_for('views.opportunity_detail', opp_id=opp.id) }}">
       <div class="acct">{{ opp.account.name }}</div>
       <div class="meta">{{ opp.solution_area.name }} · {{ opp.account_manager_name }}</div>
-      <div class="meta">{{ opp.current_activity.value if opp.current_activity else 'No activity logged' }}</div>
+      <div class="meta">{{ opp.current_activity.label if opp.current_activity else 'No activity logged' }}</div>
       {% if opp.revenue %}<div class="rev">{{ config.CURRENCY }} {{ '{:,.0f}'.format(opp.revenue) }}</div>{% endif %}
     </div>
     {% else %}

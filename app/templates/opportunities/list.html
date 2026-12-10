@@ -38,7 +38,7 @@
         {% set badge = {'Pipeline': 'badge-pipeline', 'Focused': 'badge-focused', 'Closed-Won': 'badge-won', 'Closed': 'badge-closed', 'Closed Lost': 'badge-lost'} %}
         <span class="badge {{ badge.get(opp.deal_stage.value, 'badge-pipeline') }}">{{ opp.deal_stage.value }}</span>
       </td>
-      <td>{{ opp.current_activity.value if opp.current_activity else '—' }}</td>
+      <td>{{ opp.current_activity.label if opp.current_activity else '—' }}</td>
       <td>{{ '{:,.0f}'.format(opp.revenue) if opp.revenue else '—' }}</td>
       <td>{{ opp.expected_close.strftime('%d %b %Y') if opp.expected_close else '—' }}</td>
     </tr>
