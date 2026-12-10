@@ -16,8 +16,7 @@ from app.models import (
 
 @pytest.fixture
 def ctx(tmp_path):
-    app = create_app()
-    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{tmp_path / 't.db'}"
+    app = create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 't.db'}"})
     with app.app_context():
         db.create_all()
         area = SolutionArea(name="AI")

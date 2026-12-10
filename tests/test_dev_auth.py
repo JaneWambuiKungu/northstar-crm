@@ -16,7 +16,7 @@ def _make_app(monkeypatch, tmp_path, *, dev_login, env):
     importlib.reload(cfg)  # config reads env vars at import time
     import app as app_pkg
     importlib.reload(app_pkg)
-    return app_pkg.create_app()
+    return app_pkg.create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'dev.db'}"})
 
 
 def test_refuses_to_start_in_production_with_dev_login(monkeypatch, tmp_path):

@@ -121,7 +121,7 @@ def _serialize(opp: Opportunity, include_log: bool = False):
         "id": opp.id,
         "account": opp.account.name,
         "specialist": opp.specialist.full_name,
-        "account_manager": opp.account_manager.canonical_name,
+        "account_manager": opp.account_manager_name,
         "solution_area": opp.solution_area.name,
         "target_stream": opp.target_stream.code if opp.target_stream else None,
         "deal_stage": opp.deal_stage.value,

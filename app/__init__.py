@@ -9,9 +9,13 @@ login_manager = LoginManager()
 migrate = Migrate()
 
 
-def create_app():
+def create_app(config_overrides=None):
+    """Build the app. config_overrides (used by tests) are applied before
+    the database is connected, so a test can point at its own database."""
     app = Flask(__name__)
     app.config.from_object(get_config())
+    if config_overrides:
+        app.config.update(config_overrides)
 
     if app.config["DEV_LOGIN_ENABLED"] and app.config["IS_PRODUCTION"]:
         raise RuntimeError(

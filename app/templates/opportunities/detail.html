@@ -5,7 +5,7 @@
 <div class="record-header">
   <div>
     <div class="title">{{ opportunity.account.name }}</div>
-    <div class="sub">{{ opportunity.solution_area.name }} · {{ opportunity.account_manager.canonical_name }}
+    <div class="sub">{{ opportunity.solution_area.name }} · {{ opportunity.account_manager_name }}
       <span class="badge {{ badge.get(opportunity.deal_stage.value, 'badge-pipeline') }}">{{ opportunity.deal_stage.value }}</span>
     </div>
   </div>

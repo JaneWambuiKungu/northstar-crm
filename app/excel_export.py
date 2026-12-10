@@ -50,7 +50,7 @@ def build_workbook() -> openpyxl.Workbook:
                 opp.solution_area.name,
                 specialist.full_name,
                 opp.account.name,
-                opp.account_manager.canonical_name,
+                opp.account_manager_name,
                 opp.current_activity.value if opp.current_activity else None,
                 activity_count,
                 opp.products,

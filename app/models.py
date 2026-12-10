@@ -155,6 +155,9 @@ class Account(db.Model):
     __tablename__ = "account"
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(255), unique=True, nullable=False)
+    # Every spelling the workbook used for this customer ("KENYA AIRWAYS",
+    # "kenya Airways"), kept for tracing figures back to Excel.
+    raw_aliases = db.Column(db.JSON, default=list)
 
 
 # ---------------------------------------------------------------------------
@@ -170,7 +173,10 @@ class Opportunity(db.Model):
     id = db.Column(db.Integer, primary_key=True)
 
     specialist_id = db.Column(db.Integer, db.ForeignKey("specialist.id"), nullable=False)
-    account_manager_id = db.Column(db.Integer, db.ForeignKey("account_manager.id"), nullable=False)
+    # Nullable: 6 deals in the workbook have no AM typed in. They are kept
+    # (dropping them lost real revenue) and shown as "Unassigned" until
+    # someone assigns an AM.
+    account_manager_id = db.Column(db.Integer, db.ForeignKey("account_manager.id"), nullable=True)
     account_id = db.Column(db.Integer, db.ForeignKey("account.id"), nullable=False)
     solution_area_id = db.Column(db.Integer, db.ForeignKey("solution_area.id"), nullable=False)
     target_stream_id = db.Column(db.Integer, db.ForeignKey("target_stream.id"), nullable=True)
@@ -192,6 +198,17 @@ class Opportunity(db.Model):
     expected_close = db.Column(db.Date, nullable=True)
     quarter = db.Column(db.String(8), nullable=True)  # validated against an allow-list, see forms.py
 
+    # "Number of Activities" as hand-typed in the workbook. Kept for history
+    # only: it has no dates and no detail. New work is counted from
+    # activity_log, which does.
+    legacy_activity_count = db.Column(db.Integer, nullable=True)
+
+    # Where this row came from in the workbook, so any figure can be traced
+    # back to the exact Excel cell during reconciliation. NULL for deals
+    # created in the app.
+    source_sheet = db.Column(db.String(64), nullable=True)
+    source_row = db.Column(db.Integer, nullable=True)
+
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -200,6 +217,10 @@ class Opportunity(db.Model):
     account = db.relationship("Account", backref="opportunities")
     solution_area = db.relationship("SolutionArea", backref="opportunities")
     target_stream = db.relationship("TargetStream", backref="opportunities")
+
+    @property
+    def account_manager_name(self):
+        return self.account_manager.canonical_name if self.account_manager else "Unassigned"
 
 
 class ActivityLog(db.Model):

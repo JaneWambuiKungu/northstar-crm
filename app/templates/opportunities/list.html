@@ -14,7 +14,7 @@
     <tr class="clickable" onclick="window.location='{{ url_for('views.opportunity_detail', opp_id=opp.id) }}'">
       <td>{{ opp.account.name }}</td>
       <td>{{ opp.solution_area.name }}</td>
-      <td>{{ opp.account_manager.canonical_name }}</td>
+      <td>{{ opp.account_manager_name }}</td>
       <td>
         {% set badge = {'Pipeline': 'badge-pipeline', 'Focused': 'badge-focused', 'Closed-Won': 'badge-won', 'Closed': 'badge-closed', 'Closed Lost': 'badge-lost'} %}
         <span class="badge {{ badge.get(opp.deal_stage.value, 'badge-pipeline') }}">{{ opp.deal_stage.value }}</span>
